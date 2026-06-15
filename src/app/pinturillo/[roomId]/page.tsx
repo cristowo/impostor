@@ -81,7 +81,7 @@ export default function RoomPage() {
 
   const fetchRoom = useCallback(async (s: Session) => {
     try {
-      const res = await fetch(`/api/rooms/${roomId}?playerId=${s.playerId}`);
+      const res = await fetch(`/api/pinturillo/rooms/${roomId}?playerId=${s.playerId}`);
       const data = await res.json();
       if (!res.ok) { setPageError(data.error ?? 'Sala no encontrada'); return; }
 
@@ -258,7 +258,7 @@ export default function RoomPage() {
     if (timeLeft === 0 && activeRound && !hasSkippedRef.current && session && room) {
       if (session.playerId === activeRound.drawerId || room.adminId === session.playerId) {
         hasSkippedRef.current = true;
-        fetch(`/api/rooms/${roomId}/skip`, {
+        fetch(`/api/pinturillo/rooms/${roomId}/skip`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ playerId: session.playerId }),
@@ -270,7 +270,7 @@ export default function RoomPage() {
   const handleGuess = useCallback(async (guess: string): Promise<void> => {
     if (!session) return;
     try {
-      const res = await fetch(`/api/rooms/${roomId}/guess`, {
+      const res = await fetch(`/api/pinturillo/rooms/${roomId}/guess`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId, guess }),
@@ -284,7 +284,7 @@ export default function RoomPage() {
     if (!session || pendingAction) return;
     setPendingAction('start-round');
     try {
-      const res = await fetch(`/api/rooms/${roomId}/round`, {
+      const res = await fetch(`/api/pinturillo/rooms/${roomId}/round`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId }),
@@ -299,7 +299,7 @@ export default function RoomPage() {
     if (!session || pendingAction) return;
     setPendingAction('start-game');
     try {
-      await fetch(`/api/rooms/${roomId}/start`, {
+      await fetch(`/api/pinturillo/rooms/${roomId}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId }),
@@ -313,7 +313,7 @@ export default function RoomPage() {
     hasSkippedRef.current = true;
     setPendingAction('skip');
     try {
-      await fetch(`/api/rooms/${roomId}/skip`, {
+      await fetch(`/api/pinturillo/rooms/${roomId}/skip`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId }),
@@ -326,7 +326,7 @@ export default function RoomPage() {
     if (!session || pendingAction) return;
     setPendingAction('end-game');
     try {
-      await fetch(`/api/rooms/${roomId}/end`, {
+      await fetch(`/api/pinturillo/rooms/${roomId}/end`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId }),
@@ -339,7 +339,7 @@ export default function RoomPage() {
     if (!session || pendingAction) return;
     setPendingAction(`kick-${targetId}`);
     try {
-      await fetch(`/api/rooms/${roomId}/kick`, {
+      await fetch(`/api/pinturillo/rooms/${roomId}/kick`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId: session.playerId, targetId }),
@@ -353,7 +353,7 @@ export default function RoomPage() {
     if (!joinName.trim()) { setJoinError('Ingresa tu nombre'); return; }
     setJoinLoading(true); setJoinError('');
     try {
-      const res = await fetch('/api/rooms/join', {
+      const res = await fetch('/api/pinturillo/rooms/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId, playerName: joinName.trim() }),

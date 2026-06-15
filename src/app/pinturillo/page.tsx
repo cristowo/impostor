@@ -19,7 +19,7 @@ export default function PinturilloLanding() {
     if (!playerName.trim()) { setError('Ingresa tu nombre'); return; }
     setLoading(true); setError('');
     try {
-      const res = await fetch('/api/rooms/create', {
+      const res = await fetch('/api/pinturillo/rooms/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerName: playerName.trim(), gameMode, rounds, timePerRound }),
@@ -40,7 +40,7 @@ export default function PinturilloLanding() {
     setLoading(true); setError('');
     try {
       const code = roomCode.toUpperCase().trim();
-      const res = await fetch('/api/rooms/join', {
+      const res = await fetch('/api/pinturillo/rooms/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId: code, playerName: playerName.trim() }),
