@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Drama, Plus, Trash2, ArrowRight } from 'lucide-react';
-import type { TeamColor, Team, GameState, StartSide } from '@/lib/mimica/game';
+import type { TeamColor, Team, GameState, StartSide, GameMode } from '@/lib/mimica/game';
 import { TEAM_COLORS } from '@/lib/mimica/game';
 
 const DEFAULT_COLORS: TeamColor[] = ['red', 'blue', 'green', 'yellow'];
@@ -22,6 +22,7 @@ export default function MimicaLobby() {
   ]);
   const [timePerRound, setTimePerRound] = useState(60);
   const [startFrom, setStartFrom] = useState<StartSide>('red');
+  const [mode, setMode] = useState<GameMode>('clasico');
   const [error, setError] = useState('');
 
   function addTeam() {
@@ -49,9 +50,11 @@ export default function MimicaLobby() {
       teams: teams.map((t) => ({ ...t, name: t.name.trim(), position: 0 })),
       currentTeamIndex: 0,
       phase: 'rolling',
+      mode,
       diceResult: null,
       targetPosition: null,
       winnerId: null,
+      cardReplaced: false,
       config: { timePerRound, startFrom },
     };
     localStorage.setItem('mimica_game', JSON.stringify(state));
@@ -68,6 +71,38 @@ export default function MimicaLobby() {
             <h1 className="text-4xl font-bold text-orange-400">Mímica</h1>
           </div>
           <p className="text-gray-400 text-sm">Actúa la palabra · Sin hablar ni escribir</p>
+        </div>
+
+        {/* Mode */}
+        <div className="bg-gray-900 rounded-2xl p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Modo de juego</h2>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setMode('clasico')}
+              className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                mode === 'clasico'
+                  ? 'bg-orange-600 border-orange-500 text-white'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
+              }`}
+            >
+              🎯 Clásico
+            </button>
+            <button
+              onClick={() => setMode('frenetico')}
+              className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                mode === 'frenetico'
+                  ? 'bg-orange-600 border-orange-500 text-white'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
+              }`}
+            >
+              🔥 Frenético
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            {mode === 'clasico'
+              ? 'Cada equipo tira una vez por turno y se pasa el turno al siguiente.'
+              : 'Un equipo sigue jugando hasta que falla. Puede cambiar de carta, pero los demás pueden robarle el turno si la adivinan. Para ganar hay que caer justo en la última casilla — si el dado sobra, se rebota hacia atrás.'}
+          </p>
         </div>
 
         {/* Teams */}

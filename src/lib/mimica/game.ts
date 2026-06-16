@@ -2,6 +2,7 @@ export type Category = 'objeto' | 'accion' | 'dificil' | 'varios' | 'todos';
 export type TeamColor = 'red' | 'blue' | 'green' | 'yellow' | 'purple' | 'pink';
 export type GamePhase = 'rolling' | 'acting' | 'won';
 export type StartSide = 'red' | 'yellow';
+export type GameMode = 'clasico' | 'frenetico';
 
 export interface Team {
   id: string;
@@ -14,9 +15,13 @@ export interface GameState {
   teams: Team[];
   currentTeamIndex: number;
   phase: GamePhase;
+  mode: GameMode;
   diceResult: number | null;
   targetPosition: number | null;
   winnerId: string | null;
+  // Frenético: true once the current team has swapped their card this turn,
+  // unlocking the "steal the turn" buttons for the other teams.
+  cardReplaced: boolean;
   config: {
     timePerRound: number;
     startFrom: StartSide;
@@ -93,4 +98,38 @@ export function getPath(startFrom: StartSide): PathCell[] {
 
 export function rollDice(): number {
   return Math.floor(Math.random() * 6) + 1;
+}
+
+/**
+ * Step-by-step squares visited when moving `dice` pips from `start`.
+ * With `bounce` (Frenético mode), overshooting the last square reflects the
+ * remaining pips backwards instead of clamping — e.g. from square 54 with a
+ * 4: advances to 55, then bounces back to 54, 53, 52.
+ */
+export function computeMoveSteps(start: number, dice: number, pathLength: number, bounce: boolean): number[] {
+  const steps: number[] = [];
+  let pos = start;
+  let dir = 1;
+
+  for (let i = 0; i < dice; i++) {
+    if (!bounce && pos >= pathLength) {
+      steps.push(pathLength);
+      continue;
+    }
+    pos += dir;
+    if (bounce) {
+      if (pos > pathLength) {
+        pos = pathLength - (pos - pathLength);
+        dir = -1;
+      } else if (pos < 1) {
+        pos = 1 + (1 - pos);
+        dir = 1;
+      }
+    } else if (pos > pathLength) {
+      pos = pathLength;
+    }
+    steps.push(pos);
+  }
+
+  return steps;
 }
