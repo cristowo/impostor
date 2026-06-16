@@ -52,6 +52,22 @@ export default function MimicaBoard() {
   const targetCategory =
     state && state.targetPosition ? path[state.targetPosition - 1]?.category : null;
 
+  // Route preview: shown right after rolling, before the move is resolved.
+  const previewSteps =
+    state && currentTeam && state.phase === 'acting' && state.diceResult && !ghost
+      ? computeMoveSteps(currentTeam.position, state.diceResult, PATH_LENGTH, isFrenetico)
+      : [];
+  const previewActive = previewSteps.length > 0;
+  const previewStart = currentTeam?.position ?? 0;
+  const previewTarget = previewSteps[previewSteps.length - 1] ?? null;
+  const previewSet = new Set(previewSteps);
+
+  function pieceSizeClass(count: number) {
+    if (count <= 1) return 'w-4 h-4 lg:w-5 lg:h-5';
+    if (count === 2) return 'w-3.5 h-3.5 lg:w-4 lg:h-4';
+    return 'w-2.5 h-2.5 lg:w-3 lg:h-3';
+  }
+
   function persist(next: GameState) {
     localStorage.setItem('mimica_game', JSON.stringify(next));
     setState(next);
@@ -359,14 +375,30 @@ export default function MimicaBoard() {
                 const isGhostHere = ghost?.pos === cell.squareIndex;
                 const isTrailHere = !isGhostHere && trail.includes(cell.squareIndex);
 
+                const isPreviewStart = previewActive && cell.squareIndex === previewStart;
+                const isPreviewTarget = previewActive && cell.squareIndex === previewTarget;
+                const isPreviewRoute = previewActive && !isPreviewStart && !isPreviewTarget && previewSet.has(cell.squareIndex);
+                const isDimmed = previewActive && !isPreviewStart && !isPreviewTarget && !isPreviewRoute;
+
                 return (
                   <div
                     key={key}
-                    className={`relative ${style.bg} rounded-sm aspect-square flex items-center justify-center border ${
-                      isEndpoint ? 'border-white/60' : 'border-black/20'
-                    }`}
+                    className={`relative ${style.bg} rounded-sm aspect-square flex items-center justify-center border transition-all duration-300 ${
+                      isPreviewTarget
+                        ? 'border-white ring-2 ring-white scale-110 z-10'
+                        : isPreviewStart
+                          ? 'border-white ring-2 ring-cyan-300 z-10'
+                          : isEndpoint
+                            ? 'border-white/60'
+                            : 'border-black/20'
+                    } ${isDimmed ? 'brightness-[0.35] saturate-50' : ''}`}
                     title={`Casilla ${cell.squareIndex}`}
                   >
+                    {isPreviewRoute && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-2 h-2 rounded-full bg-white/80" />
+                      </div>
+                    )}
                     {isTrailHere && (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className="w-2 h-2 rounded-full bg-white/70 animate-pulse" />
@@ -377,7 +409,7 @@ export default function MimicaBoard() {
                         className="absolute inset-0 flex items-center justify-center"
                       >
                         <div
-                          className="w-4 h-4 rounded-full border-2 border-white shadow-lg scale-125 transition-transform"
+                          className="w-5 h-5 lg:w-6 lg:h-6 rounded-full border-2 border-white shadow-lg scale-125 transition-transform"
                           style={{ backgroundColor: TEAM_COLORS[state.teams.find((t) => t.id === ghost.teamId)?.colorKey ?? 'red'].piece }}
                         />
                       </div>
@@ -387,7 +419,7 @@ export default function MimicaBoard() {
                         {teamsHere.map((t) => (
                           <div
                             key={t.id}
-                            className="w-2.5 h-2.5 rounded-full border border-white shadow"
+                            className={`${pieceSizeClass(teamsHere.length)} rounded-full border border-white shadow`}
                             style={{ backgroundColor: TEAM_COLORS[t.colorKey].piece }}
                           />
                         ))}
