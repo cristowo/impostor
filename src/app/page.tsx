@@ -74,7 +74,7 @@ export default function HomePage() {
             if (game.href === '/mimica') {
               return (
                 <div key={game.href} className="flex gap-3 items-stretch">
-                  <div className="flex-[2] min-w-0">{card}</div>
+                  <div className="flex-[3] min-w-0">{card}</div>
                   <Link
                     href="/mimica/cards"
                     className="flex-1 flex flex-col items-center justify-center gap-2 p-4 bg-slate-800 border-2 border-orange-600/40 hover:border-orange-500/70 rounded-xl shadow-lg shadow-orange-900/20 transition-all duration-200 text-center"

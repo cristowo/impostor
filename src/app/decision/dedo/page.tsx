@@ -13,8 +13,12 @@ interface Point {
 
 type Phase = 'waiting' | 'counting' | 'result';
 
-const PALETTE = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#14b8a6'];
-const SELECT_DELAY = 5000;
+const PALETTE = [
+  '#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7',
+  '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#14b8a6',
+  '#6366f1', '#f43f5e',
+];
+const SELECT_DELAY = 3000;
 
 export default function FingerPicker() {
   const [points, setPoints] = useState<Point[]>([]);
@@ -25,7 +29,8 @@ export default function FingerPicker() {
 
   const phaseRef = useRef<Phase>(phase);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const keySlotsRef = useRef<Map<string, number>>(new Map());
+  const usedSlotsRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -61,7 +66,8 @@ export default function FingerPicker() {
       if (phaseRef.current === 'result') return;
       setPoints((current) => {
         if (current.some((p) => p.id === id)) return current;
-        const color = PALETTE[current.length % PALETTE.length];
+        const usedColors = new Set(current.map((p) => p.color));
+        const color = PALETTE.find((c) => !usedColors.has(c)) ?? PALETTE[current.length % PALETTE.length];
         return [...current, { id, x, y, color }];
       });
       setPhase('counting');
@@ -90,7 +96,8 @@ export default function FingerPicker() {
 
   const reset = useCallback(() => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    pressedKeysRef.current.clear();
+    keySlotsRef.current.clear();
+    usedSlotsRef.current.clear();
     setPoints([]);
     setWinner(null);
     setDeadline(null);
@@ -98,6 +105,8 @@ export default function FingerPicker() {
   }, []);
 
   // Keyboard fallback for desktops without a touchscreen: hold a key to register a player.
+  // Each key keeps a stable slot for as long as it's held, so releasing one key never
+  // shifts or hides the position of another key that's still pressed.
   useEffect(() => {
     function keyboardSlot(index: number) {
       const cols = 5;
@@ -108,17 +117,28 @@ export default function FingerPicker() {
         y: window.innerHeight * 0.55 + row * 70,
       };
     }
+    function allocateSlot(): number {
+      let i = 0;
+      while (usedSlotsRef.current.has(i)) i++;
+      usedSlotsRef.current.add(i);
+      return i;
+    }
     function onKeyDown(e: KeyboardEvent) {
       if (e.repeat) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (pressedKeysRef.current.has(e.code)) return;
-      pressedKeysRef.current.add(e.code);
-      const { x, y } = keyboardSlot(pressedKeysRef.current.size - 1);
+      if (keySlotsRef.current.has(e.code)) return;
+      const slot = allocateSlot();
+      keySlotsRef.current.set(e.code, slot);
+      const { x, y } = keyboardSlot(slot);
       addPoint(`key-${e.code}`, x, y);
     }
     function onKeyUp(e: KeyboardEvent) {
-      pressedKeysRef.current.delete(e.code);
+      const slot = keySlotsRef.current.get(e.code);
+      if (slot !== undefined) {
+        usedSlotsRef.current.delete(slot);
+        keySlotsRef.current.delete(e.code);
+      }
       removePoint(`key-${e.code}`);
     }
     window.addEventListener('keydown', onKeyDown);
@@ -147,6 +167,12 @@ export default function FingerPicker() {
 
   const remainingMs = deadline ? Math.max(0, deadline - now) : 0;
   const winnerStillThere = winner ? points.some((p) => p.id === winner.id) : false;
+  const decidingGradient =
+    phase === 'counting' && points.length > 0
+      ? `conic-gradient(${points
+          .map((p, i) => `${p.color} ${(i / points.length) * 360}deg ${((i + 1) / points.length) * 360}deg`)
+          .join(', ')})`
+      : undefined;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col overflow-hidden">
@@ -179,9 +205,16 @@ export default function FingerPicker() {
             <Hand size={48} className="text-gray-600" />
             <p className="text-gray-400 max-w-xs">
               Cada jugador pone un dedo en la pantalla (o mantiene presionada una tecla del teclado). Cuando
-              dejen de aparecer dedos nuevos por 5 segundos, se elige a uno al azar.
+              dejen de aparecer dedos nuevos por 3 segundos, se elige a uno al azar.
             </p>
           </div>
+        )}
+
+        {decidingGradient && (
+          <div
+            className="absolute inset-0 opacity-25 animate-spin [animation-duration:5s] pointer-events-none"
+            style={{ background: decidingGradient }}
+          />
         )}
 
         {phase === 'counting' && (
