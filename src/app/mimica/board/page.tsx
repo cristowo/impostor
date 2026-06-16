@@ -7,6 +7,7 @@ import type { GameState } from '@/lib/mimica/game';
 import {
   TEAM_COLORS,
   CATEGORY_STYLES,
+  CATEGORIES,
   GRID_SIZE,
   PATH_LENGTH,
   getPath,
@@ -355,7 +356,7 @@ export default function MimicaBoard() {
 
       <div className="flex flex-col lg:flex-row flex-1 lg:overflow-hidden">
         {/* Board */}
-        <div className="flex-1 overflow-auto p-3 lg:p-8 flex items-center justify-center">
+        <div className="flex-1 overflow-auto p-3 lg:p-8 flex flex-col items-center justify-center gap-4">
           <div
             className="grid gap-0.5 lg:gap-1 mx-auto w-full max-w-[520px] lg:max-w-[820px]"
             style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
@@ -430,6 +431,20 @@ export default function MimicaBoard() {
               })
             )}
           </div>
+
+          {/* Color legend */}
+          <div className="w-full max-w-[520px] lg:max-w-[820px] grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+            {CATEGORIES.map((category) => {
+              const style = CATEGORY_STYLES[category];
+              return (
+                <div key={category} className="flex items-center gap-2 bg-gray-900/60 rounded-lg px-2.5 py-1.5">
+                  <span className={`w-3.5 h-3.5 rounded-sm shrink-0 ${style.bg}`} />
+                  <span className="font-semibold text-gray-200 shrink-0">{style.label}:</span>
+                  <span className="text-gray-500 truncate">{style.description}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Sidebar on desktop / footer on mobile: turn + dice + acting controls */}
@@ -465,7 +480,7 @@ export default function MimicaBoard() {
             <div className="space-y-3">
               <div className={`${CATEGORY_STYLES[targetCategory].bg} rounded-xl p-4 flex items-center justify-center gap-3`}>
                 <span className="text-3xl">{CATEGORY_STYLES[targetCategory].emoji}</span>
-                <span className="text-white font-bold text-xl">{CATEGORY_STYLES[targetCategory].label}</span>
+                <span className={`${CATEGORY_STYLES[targetCategory].text} font-bold text-xl`}>{CATEGORY_STYLES[targetCategory].label}</span>
               </div>
 
               {!timerRunning && timeLeft === state.config.timePerRound && (

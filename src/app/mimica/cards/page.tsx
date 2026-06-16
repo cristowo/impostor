@@ -5,49 +5,60 @@ import { Shuffle } from 'lucide-react';
 import { CATEGORIES, CATEGORY_STYLES, type Category } from '@/lib/mimica/game';
 import { getMimicaWord } from '@/lib/mimica/words';
 
-export default function MimicaCards() {
-  const [category, setCategory] = useState<Category | null>(null);
-  const [word, setWord] = useState<string | null>(null);
-
-  function draw() {
-    const next = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
-    setCategory(next);
-    setWord(getMimicaWord(next));
+function drawWords(): Record<Category, string | null> {
+  const entry = {} as Record<Category, string | null>;
+  for (const category of CATEGORIES) {
+    entry[category] = getMimicaWord(category);
   }
+  return entry;
+}
 
-  const style = category ? CATEGORY_STYLES[category] : null;
+export default function MimicaCards() {
+  const [words, setWords] = useState<Record<Category, string | null> | null>(null);
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 gap-8">
+    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 gap-6">
       <div className="text-center">
         <p className="text-gray-400 text-sm">Mímica</p>
         <h1 className="text-2xl font-bold text-orange-400">Cartas</h1>
+        <p className="text-gray-500 text-xs mt-1">
+          Actúa según el color en el que esté tu equipo en el tablero
+        </p>
       </div>
 
-      <div className={`w-full max-w-sm rounded-3xl p-10 text-center shadow-2xl transition-colors ${style?.bg ?? 'bg-gray-800'}`}>
-        {style ? (
-          <>
-            <div className="text-6xl mb-4">{style.emoji}</div>
-            <p className="text-white/80 text-sm uppercase tracking-widest font-semibold mb-2">{style.label}</p>
-            {word ? (
-              <p className="text-white text-3xl font-black leading-tight">{word}</p>
-            ) : (
-              <p className="text-white/60 text-lg italic">
-                (Sin palabras cargadas para "{style.label}")
-              </p>
-            )}
-          </>
+      <div className="w-full max-w-sm space-y-2.5">
+        {words === null ? (
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center text-gray-500">
+            Toca el botón para sacar una carta
+          </div>
         ) : (
-          <p className="text-gray-500">Toca el botón para sacar una carta</p>
+          CATEGORIES.map((category) => {
+            const style = CATEGORY_STYLES[category];
+            const word = words[category];
+            return (
+              <div
+                key={category}
+                className={`${style.bg} ${style.text} rounded-2xl px-4 py-3 flex items-center gap-3 shadow-lg`}
+              >
+                <span className="text-2xl shrink-0">{style.emoji}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide opacity-80 shrink-0 w-24">
+                  {style.label}
+                </span>
+                <span className="font-black text-lg leading-tight text-right flex-1">
+                  {word ?? '—'}
+                </span>
+              </div>
+            );
+          })
         )}
       </div>
 
       <button
-        onClick={draw}
+        onClick={() => setWords(drawWords())}
         className="w-full max-w-sm bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 text-lg transition-colors"
       >
         <Shuffle size={22} />
-        {category ? 'Otra carta' : 'Nueva carta'}
+        {words ? 'Otra carta' : 'Nueva carta'}
       </button>
     </div>
   );

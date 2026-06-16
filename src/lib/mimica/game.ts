@@ -37,15 +37,15 @@ export const TEAM_COLORS: Record<TeamColor, { bg: string; border: string; text: 
   pink:   { bg: 'bg-pink-600',   border: 'border-pink-500',   text: 'text-pink-400',   piece: '#ec4899' },
 };
 
-export const CATEGORY_STYLES: Record<Category, { bg: string; label: string; emoji: string }> = {
-  objeto:  { bg: 'bg-blue-600',   label: 'Objeto',  emoji: '📦' },
-  accion:  { bg: 'bg-amber-800',  label: 'Acción',  emoji: '🏃' },
-  dificil: { bg: 'bg-green-600',  label: 'Difícil', emoji: '🧠' },
-  varios:  { bg: 'bg-red-600',    label: 'Varios',  emoji: '🎲' },
-  todos:   { bg: 'bg-yellow-500', label: 'Todos',   emoji: '👥' },
+export const CATEGORY_STYLES: Record<Category, { bg: string; text: string; label: string; description: string; emoji: string }> = {
+  varios:  { bg: 'bg-yellow-400', text: 'text-gray-900', label: 'Persona, animal o lugar', description: 'Persona, animal o lugar.', emoji: '🧍' },
+  objeto:  { bg: 'bg-green-600',  text: 'text-white',    label: 'Objeto',                  description: 'Cosas que pueden ser tocadas o vistas.', emoji: '📦' },
+  accion:  { bg: 'bg-gray-500',   text: 'text-white',    label: 'Acción',                  description: 'Verbos y situaciones.', emoji: '🏃' },
+  dificil: { bg: 'bg-orange-600', text: 'text-white',    label: 'Dificultad',              description: 'Palabras con mayor grado de dificultad.', emoji: '🧠' },
+  todos:   { bg: 'bg-cyan-400',   text: 'text-gray-900', label: 'Todos juegan',            description: 'Aquí se encuentran todo tipo de palabras.', emoji: '👥' },
 };
 
-export const CATEGORIES: Category[] = ['objeto', 'accion', 'dificil', 'varios', 'todos'];
+export const CATEGORIES: Category[] = ['varios', 'objeto', 'accion', 'dificil', 'todos'];
 
 // 13x13 visual grid (rows/cols 0-12). Path cells are the colored squares from
 // the board art; every other cell is rendered empty/black.
