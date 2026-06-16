@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Drama, Plus, Trash2, ArrowRight } from 'lucide-react';
-import type { TeamColor, Team, GameState } from '@/lib/mimica/game';
+import type { TeamColor, Team, GameState, StartSide } from '@/lib/mimica/game';
 import { TEAM_COLORS } from '@/lib/mimica/game';
 
 const DEFAULT_COLORS: TeamColor[] = ['red', 'blue', 'green', 'yellow'];
@@ -21,6 +21,7 @@ export default function MimicaLobby() {
     makeTeam('Equipo 2', 'blue'),
   ]);
   const [timePerRound, setTimePerRound] = useState(60);
+  const [startFrom, setStartFrom] = useState<StartSide>('red');
   const [error, setError] = useState('');
 
   function addTeam() {
@@ -49,12 +50,11 @@ export default function MimicaLobby() {
       currentTeamIndex: 0,
       phase: 'rolling',
       diceResult: null,
+      targetPosition: null,
       winnerId: null,
-      config: { timePerRound },
+      config: { timePerRound, startFrom },
     };
     localStorage.setItem('mimica_game', JSON.stringify(state));
-    localStorage.removeItem('mimica_round');
-    localStorage.removeItem('mimica_result');
     router.push('/mimica/board');
   }
 
@@ -137,6 +137,33 @@ export default function MimicaLobby() {
                 {t}s
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Start side */}
+        <div className="bg-gray-900 rounded-2xl p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Empezar desde</h2>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setStartFrom('red')}
+              className={`py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2 ${
+                startFrom === 'red'
+                  ? 'bg-red-600 border-red-500 text-white'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
+              }`}
+            >
+              🔴 Extremo rojo
+            </button>
+            <button
+              onClick={() => setStartFrom('yellow')}
+              className={`py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2 ${
+                startFrom === 'yellow'
+                  ? 'bg-yellow-500 border-yellow-400 text-white'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
+              }`}
+            >
+              🟡 Extremo amarillo
+            </button>
           </div>
         </div>
 
