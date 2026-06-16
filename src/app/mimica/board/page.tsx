@@ -527,37 +527,36 @@ export default function MimicaBoard() {
                 </>
               )}
 
-              {isFrenetico && (
-                <div className="pt-2 border-t border-gray-800 space-y-2">
-                  <button
-                    onClick={swapCard}
-                    disabled={state.cardReplaced || !canAct}
-                    className="w-full flex items-center justify-center gap-2 text-sm font-medium bg-gray-800 hover:bg-gray-700 disabled:opacity-40 border border-gray-700 text-gray-200 py-2.5 rounded-xl transition-colors"
-                  >
-                    <Shuffle size={16} /> Cambiar carta
-                  </button>
+              <div className="pt-2 border-t border-gray-800 space-y-2">
+                <button
+                  onClick={swapCard}
+                  disabled={state.cardReplaced || !canAct}
+                  className="w-full flex items-center justify-center gap-2 text-sm font-medium bg-gray-800 hover:bg-gray-700 disabled:opacity-40 border border-gray-700 text-gray-200 py-2.5 rounded-xl transition-colors"
+                >
+                  <Shuffle size={16} /> Cambiar carta
+                </button>
 
-                  {state.cardReplaced && (
-                    <div className="space-y-1.5">
-                      <p className="text-xs text-gray-500">
-                        Carta cambiada — si otro equipo la adivina, puede robar el turno:
-                      </p>
-                      <div className="grid grid-cols-1 gap-1.5">
-                        {otherTeams.map((team) => (
-                          <button
-                            key={team.id}
-                            onClick={() => stealTurn(team.id)}
-                            disabled={!canAct}
-                            className={`flex items-center justify-center gap-2 text-sm font-medium py-2 rounded-xl border disabled:opacity-40 transition-colors ${TEAM_COLORS[team.colorKey].bg} ${TEAM_COLORS[team.colorKey].border} text-white`}
-                          >
-                            {team.name} robó el turno
-                          </button>
-                        ))}
-                      </div>
+                {state.cardReplaced && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-gray-500">
+                      Carta cambiada — si otro equipo la adivina, puede robar el turno (así el equipo en mesa
+                      no se queda con las casillas):
+                    </p>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {otherTeams.map((team) => (
+                        <button
+                          key={team.id}
+                          onClick={() => stealTurn(team.id)}
+                          disabled={!canAct}
+                          className={`flex items-center justify-center gap-2 text-sm font-medium py-2 rounded-xl border disabled:opacity-40 transition-colors ${TEAM_COLORS[team.colorKey].bg} ${TEAM_COLORS[team.colorKey].border} text-white`}
+                        >
+                          {team.name} robó el turno
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
