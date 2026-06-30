@@ -1,95 +1,137 @@
-import Link from 'next/link';
-import { Sword, Palette, Drama, Dices, Shuffle } from 'lucide-react';
+'use client';
 
-const GAMES = [
-  {
-    href: '/impostor',
-    icon: <Sword size={40} className="text-yellow-400" />,
-    title: 'Impostor',
-    description: 'Encuentra al jugador que no conoce el elemento secreto. Pasa el móvil, sin conexión.',
-    tag: 'Local · Pasa y juega',
-    accent: 'border-yellow-600/40 hover:border-yellow-500/70 shadow-yellow-900/20',
-    tagColor: 'bg-yellow-900/40 text-yellow-300',
-  },
-  {
-    href: '/pinturillo',
-    icon: <Palette size={40} className="text-purple-400" />,
-    title: 'Pinturillo',
-    description: 'Dibuja la palabra secreta para que tu equipo la adivine. Multijugador online en tiempo real.',
-    tag: 'Online · Multijugador',
-    accent: 'border-purple-600/40 hover:border-purple-500/70 shadow-purple-900/20',
-    tagColor: 'bg-purple-900/40 text-purple-300',
-  },
-  {
-    href: '/mimica',
-    icon: <Drama size={40} className="text-orange-400" />,
-    title: 'Mímica',
-    description: 'Actúa la palabra sin hablar ni escribir. Tablero de serpentina con equipos y dados.',
-    tag: 'Local · Por equipos',
-    accent: 'border-orange-600/40 hover:border-orange-500/70 shadow-orange-900/20',
-    tagColor: 'bg-orange-900/40 text-orange-300',
-  },
-  {
-    href: '/decision',
-    icon: <Dices size={40} className="text-indigo-400" />,
-    title: 'Decisión',
-    description: 'Lanza dados o elige a alguien al azar poniendo el dedo en la pantalla.',
-    tag: 'Local · Rápido',
-    accent: 'border-indigo-600/40 hover:border-indigo-500/70 shadow-indigo-900/20',
-    tagColor: 'bg-indigo-900/40 text-indigo-300',
-  },
+import Link from 'next/link';
+import { useState } from 'react';
+import { Sword, Palette, Drama, Dices, Shuffle, LayoutGrid, X, type LucideIcon } from 'lucide-react';
+
+interface Game {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  tag: string;
+  gradient: string;
+  ring: string;
+  glow: string;
+  modal?: boolean;
+}
+
+const GAMES: Game[] = [
+  { href: '/impostor', icon: Sword, title: 'Impostor', tag: 'Local', gradient: 'from-yellow-600 to-amber-800', ring: 'ring-yellow-400/30', glow: 'shadow-yellow-500/20 hover:shadow-yellow-500/40' },
+  { href: '/pinturillo', icon: Palette, title: 'Pinturillo', tag: 'Online', gradient: 'from-purple-600 to-purple-900', ring: 'ring-purple-400/30', glow: 'shadow-purple-500/20 hover:shadow-purple-500/40' },
+  { href: '/mimica', icon: Drama, title: 'Mímica', tag: 'Equipos', gradient: 'from-orange-600 to-orange-900', ring: 'ring-orange-400/30', glow: 'shadow-orange-500/20 hover:shadow-orange-500/40', modal: true },
+  { href: '/decision', icon: Dices, title: 'Decisión', tag: 'Rápido', gradient: 'from-indigo-600 to-indigo-900', ring: 'ring-indigo-400/30', glow: 'shadow-indigo-500/20 hover:shadow-indigo-500/40' },
 ];
 
-export default function HomePage() {
+function TileContent({ game }: { game: Game }) {
+  const Icon = game.icon;
   return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6">
+    <>
+      {/* Marca de agua */}
+      <Icon size={130} className="absolute -right-5 -bottom-5 text-white/10 rotate-12 pointer-events-none" />
+      {/* Brillo superior */}
+      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent pointer-events-none" />
+      {/* Contenido */}
+      <div className="relative h-full flex flex-col items-center justify-center gap-3 p-4">
+        <div className="p-3 rounded-2xl bg-white/15 backdrop-blur-sm ring-1 ring-white/25 group-hover:scale-110 transition-transform">
+          <Icon size={34} className="text-white drop-shadow" />
+        </div>
+        <span className="text-lg font-black tracking-wide">{game.title}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 bg-black/25 rounded-full px-2.5 py-0.5">
+          {game.tag}
+        </span>
+      </div>
+    </>
+  );
+}
+
+export default function HomePage() {
+  const [showMimica, setShowMimica] = useState(false);
+
+  // Entrar desde el inicio arranca de cero: limpia el estado guardado.
+  function resetCards() {
+    localStorage.removeItem('mimica_cards');
+  }
+  function resetBoard() {
+    localStorage.removeItem('mimica_game');
+    localStorage.removeItem('mimica_history');
+    localStorage.removeItem('mimica_future');
+  }
+
+  return (
+    <div className="min-h-screen text-white flex flex-col items-center justify-center p-6 bg-[radial-gradient(circle_at_50%_0%,#1e293b_0%,#0f172a_70%)]">
       <div className="w-full max-w-md space-y-8">
+        {/* Encabezado */}
         <div className="text-center">
-          <h1 className="text-5xl font-black uppercase tracking-widest text-white mb-2">Juegos</h1>
-          <p className="text-slate-400 text-sm">Elige un juego para empezar</p>
+          <h1 className="text-5xl font-black uppercase tracking-widest bg-gradient-to-r from-orange-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+            Juegos
+          </h1>
+          <p className="text-slate-400 text-sm mt-2">Reúne a tus amigos y juega</p>
         </div>
 
-        <div className="space-y-4">
+        {/* Mosaico */}
+        <div className="grid grid-cols-2 gap-4">
           {GAMES.map((game) => {
-            const card = (
-              <Link
-                href={game.href}
-                className={`group flex items-start gap-5 p-6 bg-slate-800 border-2 rounded-xl shadow-lg transition-all duration-200 h-full ${game.accent}`}
-              >
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-700 group-hover:border-slate-600 transition-colors shrink-0">
-                  {game.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h2 className="text-xl font-bold text-white">{game.title}</h2>
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${game.tagColor}`}>
-                      {game.tag}
-                    </span>
-                  </div>
-                  <p className="text-slate-400 text-sm leading-relaxed">{game.description}</p>
-                </div>
-              </Link>
-            );
+            const cls = `group relative overflow-hidden aspect-square rounded-3xl bg-gradient-to-br ${game.gradient} ring-1 ${game.ring} shadow-xl ${game.glow} hover:-translate-y-1 active:translate-y-0 transition-all duration-200`;
 
-            if (game.href === '/mimica') {
+            if (game.modal) {
               return (
-                <div key={game.href} className="flex gap-3 items-stretch">
-                  <div className="flex-[3] min-w-0">{card}</div>
-                  <Link
-                    href="/mimica/cards"
-                    className="flex-1 flex flex-col items-center justify-center gap-2 p-4 bg-slate-800 border-2 border-orange-600/40 hover:border-orange-500/70 rounded-xl shadow-lg shadow-orange-900/20 transition-all duration-200 text-center"
-                  >
-                    <Shuffle size={28} className="text-orange-400" />
-                    <span className="text-sm font-bold text-white">Cartas</span>
-                  </Link>
-                </div>
+                <button key={game.href} type="button" onClick={() => setShowMimica(true)} className={cls}>
+                  <TileContent game={game} />
+                </button>
               );
             }
-
-            return <div key={game.href}>{card}</div>;
+            return (
+              <Link key={game.href} href={game.href} className={cls}>
+                <TileContent game={game} />
+              </Link>
+            );
           })}
         </div>
       </div>
+
+      {/* Modal Mímica: Tablero o Cartas */}
+      {showMimica && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm"
+          onClick={() => setShowMimica(false)}
+        >
+          <div
+            className="w-full max-w-xs bg-slate-800 rounded-3xl p-6 space-y-5 ring-1 ring-orange-500/30 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Drama className="text-orange-400" size={22} />
+                <h2 className="text-lg font-bold">Mímica</h2>
+              </div>
+              <button type="button" onClick={() => setShowMimica(false)} className="text-slate-400 hover:text-white transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="text-slate-400 text-sm">¿Qué quieres abrir?</p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/mimica"
+                onClick={resetBoard}
+                className="group flex flex-col items-center justify-center gap-2 py-5 bg-slate-900 hover:bg-slate-700 rounded-2xl ring-1 ring-orange-500/30 transition-colors"
+              >
+                <LayoutGrid size={30} className="text-orange-400 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-bold">Tablero</span>
+              </Link>
+              <Link
+                href="/mimica/cards"
+                onClick={resetCards}
+                className="group flex flex-col items-center justify-center gap-2 py-5 bg-slate-900 hover:bg-slate-700 rounded-2xl ring-1 ring-orange-500/30 transition-colors"
+              >
+                <Shuffle size={30} className="text-orange-400 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-bold">Cartas</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -355,11 +355,11 @@ export default function MimicaBoard() {
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row flex-1 lg:overflow-hidden">
+      <div className="flex flex-col lg:flex-row max-lg:landscape:flex-row flex-1 lg:overflow-hidden max-lg:landscape:overflow-hidden">
         {/* Board */}
         <div className="flex-1 overflow-auto p-3 lg:p-8 flex flex-col items-center justify-center gap-4">
           <div
-            className="grid gap-0.5 lg:gap-1 mx-auto w-full max-w-[520px] lg:max-w-[820px]"
+            className="grid gap-0.5 lg:gap-1 mx-auto w-full max-w-[520px] lg:max-w-[820px] max-lg:landscape:max-w-[calc(100dvh-6rem)]"
             style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: GRID_SIZE }, (_, row) =>
@@ -435,7 +435,7 @@ export default function MimicaBoard() {
         </div>
 
         {/* Sidebar on desktop / footer on mobile: turn + dice + acting controls */}
-        <div className={`lg:w-96 lg:shrink-0 border-t lg:border-t-0 lg:border-l ${t.border} p-4 lg:p-6 space-y-4 lg:overflow-y-auto flex flex-col`}>
+        <div className={`lg:w-96 lg:shrink-0 max-lg:landscape:w-80 max-lg:landscape:shrink-0 border-t lg:border-t-0 lg:border-l max-lg:landscape:border-t-0 max-lg:landscape:border-l ${t.border} p-4 lg:p-6 max-lg:landscape:p-3 space-y-4 max-lg:landscape:space-y-2 lg:overflow-y-auto max-lg:landscape:overflow-y-auto flex flex-col`}>
           {currentTeam && (
             <div className="flex items-center gap-4">
               <div
@@ -446,7 +446,7 @@ export default function MimicaBoard() {
                 <p className={`text-xs ${t.textMuted}`}>Turno de</p>
                 <p className={`font-bold text-lg ${TEAM_COLORS[currentTeam.colorKey].text}`}>{currentTeam.name}</p>
               </div>
-              <div className="ml-auto text-5xl select-none">
+              <div className="ml-auto text-5xl max-lg:landscape:text-3xl select-none">
                 {diceDisplay ? DICE_FACES[diceDisplay] : '🎲'}
               </div>
             </div>
@@ -466,9 +466,9 @@ export default function MimicaBoard() {
 
           {state.phase === 'acting' && targetCategory && (
             <div className="space-y-3">
-              <div className={`${CATEGORY_STYLES[targetCategory].bg} rounded-xl p-4 flex items-center justify-center gap-3`}>
-                <span className="text-3xl">{CATEGORY_STYLES[targetCategory].emoji}</span>
-                <span className={`${CATEGORY_STYLES[targetCategory].text} font-bold text-xl`}>{CATEGORY_STYLES[targetCategory].label}</span>
+              <div className={`${CATEGORY_STYLES[targetCategory].bg} rounded-xl p-4 max-lg:landscape:p-2.5 flex items-center justify-center gap-3`}>
+                <span className="text-3xl max-lg:landscape:text-2xl">{CATEGORY_STYLES[targetCategory].emoji}</span>
+                <span className={`${CATEGORY_STYLES[targetCategory].text} font-bold text-xl max-lg:landscape:text-base`}>{CATEGORY_STYLES[targetCategory].label}</span>
               </div>
 
               {!timerRunning && timeLeft === state.config.timePerRound && (
@@ -539,7 +539,7 @@ export default function MimicaBoard() {
           )}
 
           {/* Leyenda de colores */}
-          <div className={`lg:mt-auto pt-4 border-t ${t.border} grid grid-cols-1 gap-1.5 text-xs`}>
+          <div className={`lg:mt-auto max-lg:landscape:hidden pt-4 border-t ${t.border} grid grid-cols-1 gap-1.5 text-xs`}>
             {CATEGORIES.map((category) => {
               const style = CATEGORY_STYLES[category];
               return (

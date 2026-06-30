@@ -24,9 +24,18 @@ export default function MimicaLobby() {
   const [startFrom, setStartFrom] = useState<StartSide>('red');
   const [mode, setMode] = useState<GameMode>('clasico');
   const [error, setError] = useState('');
+  const [openPicker, setOpenPicker] = useState<string | null>(null);
+
+  // Frenético es 1v1 (el robo de turno solo tiene sentido entre dos equipos).
+  const maxTeams = mode === 'frenetico' ? 2 : 4;
+
+  function chooseMode(next: GameMode) {
+    setMode(next);
+    if (next === 'frenetico') setTeams((ts) => ts.slice(0, 2));
+  }
 
   function addTeam() {
-    if (teams.length >= 4) return;
+    if (teams.length >= maxTeams) return;
     const usedColors = teams.map((t) => t.colorKey);
     const color = ALL_COLORS.find((c) => !usedColors.includes(c)) ?? DEFAULT_COLORS[teams.length];
     setTeams([...teams, makeTeam(`Equipo ${teams.length + 1}`, color)]);
@@ -56,6 +65,9 @@ export default function MimicaLobby() {
       winnerId: null,
       config: { timePerRound, startFrom },
     };
+    // Partida nueva: descartar el historial de deshacer/rehacer de la anterior.
+    localStorage.removeItem('mimica_history');
+    localStorage.removeItem('mimica_future');
     localStorage.setItem('mimica_game', JSON.stringify(state));
     router.push('/mimica/board');
   }
@@ -77,7 +89,7 @@ export default function MimicaLobby() {
           <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Modo de juego</h2>
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => setMode('clasico')}
+              onClick={() => chooseMode('clasico')}
               className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
                 mode === 'clasico'
                   ? 'bg-orange-600 border-orange-500 text-white'
@@ -87,7 +99,7 @@ export default function MimicaLobby() {
               🎯 Clásico
             </button>
             <button
-              onClick={() => setMode('frenetico')}
+              onClick={() => chooseMode('frenetico')}
               className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
                 mode === 'frenetico'
                   ? 'bg-orange-600 border-orange-500 text-white'
@@ -100,7 +112,7 @@ export default function MimicaLobby() {
           <p className="text-xs text-gray-500 leading-relaxed">
             {mode === 'clasico'
               ? 'Cada equipo tira una vez por turno y se pasa el turno al siguiente.'
-              : 'Un equipo sigue jugando hasta que falla. Puede cambiar de carta, pero los demás pueden robarle el turno si la adivinan. Para ganar hay que caer justo en la última casilla — si el dado sobra, se rebota hacia atrás.'}
+              : 'Solo 2 equipos (1v1). Un equipo sigue jugando hasta que falla. Si cambia de carta, el otro equipo puede robarle el turno si la adivina. Para ganar hay que caer justo en la última casilla — si el dado sobra, se rebota hacia atrás.'}
           </p>
         </div>
 
@@ -111,17 +123,35 @@ export default function MimicaLobby() {
           {teams.map((team) => (
             <div key={team.id} className="flex items-center gap-3">
               {/* Color picker */}
-              <div className="relative group">
-                <div className={`w-9 h-9 rounded-full border-2 cursor-pointer ${TEAM_COLORS[team.colorKey].bg} ${TEAM_COLORS[team.colorKey].border}`} />
-                <div className="absolute left-0 top-11 z-10 hidden group-hover:flex flex-wrap gap-1.5 bg-gray-800 border border-gray-700 rounded-xl p-2 shadow-xl w-[120px]">
-                  {ALL_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => updateTeam(team.id, { colorKey: c })}
-                      className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${TEAM_COLORS[c].bg} ${team.colorKey === c ? 'border-white' : 'border-transparent'}`}
-                    />
-                  ))}
-                </div>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenPicker(openPicker === team.id ? null : team.id)}
+                  className={`w-9 h-9 rounded-full border-2 cursor-pointer ${TEAM_COLORS[team.colorKey].bg} ${TEAM_COLORS[team.colorKey].border}`}
+                />
+                {openPicker === team.id && (
+                  <>
+                    {/* Cerrar al tocar fuera */}
+                    <div className="fixed inset-0 z-10" onClick={() => setOpenPicker(null)} />
+                    <div className="absolute left-0 top-11 z-20 flex flex-wrap gap-1.5 bg-gray-800 border border-gray-700 rounded-xl p-2 shadow-xl w-[120px]">
+                      {ALL_COLORS.map((c) => {
+                        const taken = teams.some((o) => o.id !== team.id && o.colorKey === c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            disabled={taken}
+                            onClick={() => {
+                              updateTeam(team.id, { colorKey: c });
+                              setOpenPicker(null);
+                            }}
+                            className={`w-7 h-7 rounded-full border-2 transition-transform ${TEAM_COLORS[c].bg} ${team.colorKey === c ? 'border-white' : 'border-transparent'} ${taken ? 'opacity-25 cursor-not-allowed' : 'hover:scale-110'}`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Name input */}
@@ -144,7 +174,7 @@ export default function MimicaLobby() {
             </div>
           ))}
 
-          {teams.length < 4 && (
+          {teams.length < maxTeams && (
             <button
               onClick={addTeam}
               className="w-full py-2.5 border border-dashed border-gray-700 rounded-xl text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-colors text-sm flex items-center justify-center gap-2"

@@ -28,10 +28,12 @@ export default function MimicaCards() {
     deck.draw();
   }
   function handlePrev() {
+    setGhost(null);
     setAnim('prev');
     deck.prev();
   }
   function handleNext() {
+    setGhost(null);
     setAnim('next');
     deck.next();
   }
@@ -50,11 +52,11 @@ export default function MimicaCards() {
 
       {/* Mesa: mazo + carta actual + dificultad */}
       <div className="relative w-full max-w-[320px] aspect-[5/7] [perspective:1200px]">
-        <Deck key={drawCount} />
+        <Deck key={`deck-${drawCount}`} />
 
         {ghost && (
           <div
-            key={ghost.id}
+            key={`ghost-${ghost.id}`}
             className="absolute inset-0 z-20 anim-discard"
             onAnimationEnd={() => setGhost(null)}
           >
@@ -63,7 +65,7 @@ export default function MimicaCards() {
         )}
 
         {current && (
-          <div key={current.id} className={`absolute inset-0 z-10 ${ANIM_CLASS[anim]}`}>
+          <div key={`card-${current.id}`} className={`absolute inset-0 z-10 ${ANIM_CLASS[anim]}`}>
             <div className="relative h-full w-full anim-float">
               <Card words={current.words} difficulty={current.difficulty} />
             </div>
