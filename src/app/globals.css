@@ -63,7 +63,21 @@ body {
   to   { transform: translateX(0);    opacity: 1; }
 }
 
+/* Reposo: flotación muy sutil para dar vida a la carta. */
+@keyframes card-float {
+  0%, 100% { transform: translateY(0) rotate(-0.5deg); }
+  50%      { transform: translateY(-6px) rotate(0.5deg); }
+}
+
+/* Rebote del mazo al robar. */
+@keyframes deck-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(5px); }
+}
+
 .anim-draw    { animation: card-draw 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .anim-discard { animation: card-discard 0.4s cubic-bezier(0.5, 0, 0.75, 0) both; }
 .anim-next    { animation: card-slide-from-right 0.3s ease-out both; }
 .anim-prev    { animation: card-slide-from-left 0.3s ease-out both; }
+.anim-float       { animation: card-float 4s ease-in-out infinite; }
+.anim-deck-bounce { animation: deck-bounce 0.45s ease-out; }

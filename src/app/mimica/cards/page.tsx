@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useCardDeck, type DrawnCard } from '@/lib/mimica/useCardDeck';
-import type { Difficulty } from '@/lib/mimica/words';
 import { Card } from './Card';
 import { Deck } from './Deck';
 import { CardControls } from './CardControls';
@@ -14,21 +13,18 @@ const ANIM_CLASS: Record<Anim, string> = {
   prev: 'anim-prev',
 };
 
-const DIFFICULTY: Record<Difficulty, { label: string; cls: string }> = {
-  facil: { label: 'Fácil', cls: 'bg-green-600/20 text-green-300 border-green-600/40' },
-  medio: { label: 'Medio', cls: 'bg-amber-600/20 text-amber-300 border-amber-600/40' },
-  dificil: { label: 'Difícil', cls: 'bg-red-600/20 text-red-300 border-red-600/40' },
-};
-
 export default function MimicaCards() {
   const deck = useCardDeck();
   const [anim, setAnim] = useState<Anim>('draw');
   // Carta saliente que reproduce el descarte al robar; se limpia al terminar.
   const [ghost, setGhost] = useState<DrawnCard | null>(null);
+  // Cambia en cada robo para re-disparar el rebote del mazo.
+  const [drawCount, setDrawCount] = useState(0);
 
   function handleDraw() {
     if (deck.current) setGhost(deck.current);
     setAnim('draw');
+    setDrawCount((c) => c + 1);
     deck.draw();
   }
   function handlePrev() {
@@ -43,50 +39,41 @@ export default function MimicaCards() {
   const { current } = deck;
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-between p-6">
-      {/* Encabezado */}
+    <div className="min-h-screen text-white flex flex-col items-center justify-center gap-6 p-5 bg-[radial-gradient(circle_at_50%_35%,#1f2430_0%,#0a0a0a_72%)]">
+      {/* Encabezado compacto */}
       <div className="text-center">
-        <p className="text-gray-400 text-sm">Mímica</p>
-        <h1 className="text-2xl font-bold text-orange-400">Cartas</h1>
-        <p className="text-gray-500 text-xs mt-1">
-          {deck.total > 0 ? `Carta ${deck.index + 1} de ${deck.total}` : 'Roba una carta del mazo'}
+        <h1 className="text-xl font-bold text-orange-400">Cartas · Mímica</h1>
+        <p className="text-gray-400 text-xs mt-0.5 font-mono">
+          {deck.total > 0 ? `${deck.index + 1} / ${deck.total}` : 'Roba una carta del mazo'}
         </p>
       </div>
 
       {/* Mesa: mazo + carta actual + dificultad */}
-      <div className="flex flex-col items-center gap-3 w-full max-w-[280px]">
-        <div className="relative w-full aspect-[5/7] [perspective:1200px]">
-          <Deck />
+      <div className="relative w-full max-w-[320px] aspect-[5/7] [perspective:1200px]">
+        <Deck key={drawCount} />
 
-          {ghost && (
-            <div
-              key={ghost.id}
-              className="absolute inset-0 z-20 anim-discard"
-              onAnimationEnd={() => setGhost(null)}
-            >
-              <Card words={ghost.words} />
-            </div>
-          )}
-
-          {current && (
-            <div key={current.id} className={`absolute inset-0 z-10 ${ANIM_CLASS[anim]}`}>
-              <Card words={current.words} />
-            </div>
-          )}
-
-          {!current && (
-            <div className="absolute inset-0 z-10 flex items-end justify-center pb-6 pointer-events-none">
-              <p className="text-gray-600 text-sm">Toca «Nueva» para robar</p>
-            </div>
-          )}
-        </div>
+        {ghost && (
+          <div
+            key={ghost.id}
+            className="absolute inset-0 z-20 anim-discard"
+            onAnimationEnd={() => setGhost(null)}
+          >
+            <Card words={ghost.words} difficulty={ghost.difficulty} />
+          </div>
+        )}
 
         {current && (
-          <span
-            className={`text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full border ${DIFFICULTY[current.difficulty].cls}`}
-          >
-            {DIFFICULTY[current.difficulty].label}
-          </span>
+          <div key={current.id} className={`absolute inset-0 z-10 ${ANIM_CLASS[anim]}`}>
+            <div className="relative h-full w-full anim-float">
+              <Card words={current.words} difficulty={current.difficulty} />
+            </div>
+          </div>
+        )}
+
+        {!current && (
+          <div className="absolute inset-0 z-10 flex items-end justify-center pb-6 pointer-events-none">
+            <p className="text-gray-600 text-sm">Toca «Nueva» para robar</p>
+          </div>
         )}
       </div>
 
