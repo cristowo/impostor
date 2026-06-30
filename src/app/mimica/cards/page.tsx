@@ -3,18 +3,10 @@
 import { useState } from 'react';
 import { Shuffle } from 'lucide-react';
 import { CATEGORIES, CATEGORY_STYLES, type Category } from '@/lib/mimica/game';
-import { getMimicaWord } from '@/lib/mimica/words';
-
-function drawWords(): Record<Category, string | null> {
-  const entry = {} as Record<Category, string | null>;
-  for (const category of CATEGORIES) {
-    entry[category] = getMimicaWord(category);
-  }
-  return entry;
-}
+import { drawCard } from '@/lib/mimica/words';
 
 export default function MimicaCards() {
-  const [words, setWords] = useState<Record<Category, string | null> | null>(null);
+  const [words, setWords] = useState<Record<Category, string> | null>(null);
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 gap-6">
@@ -45,7 +37,7 @@ export default function MimicaCards() {
                   {style.label}
                 </span>
                 <span className="font-black text-lg leading-tight text-right flex-1">
-                  {word ?? '—'}
+                  {word}
                 </span>
               </div>
             );
@@ -54,7 +46,7 @@ export default function MimicaCards() {
       </div>
 
       <button
-        onClick={() => setWords(drawWords())}
+        onClick={() => setWords(drawCard())}
         className="w-full max-w-sm bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 text-lg transition-colors"
       >
         <Shuffle size={22} />

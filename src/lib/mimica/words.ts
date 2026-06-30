@@ -1,15 +1,21 @@
 import type { Category } from './game';
+import cardsData from './cards.json';
 
-export const MIMICA_WORDS: Record<Category, string[]> = {
-  objeto:  ['Paraguas', 'Bicicleta', 'Tijeras', 'Linterna', 'Mochila'],
-  accion:  ['Nadar', 'Bailar', 'Cocinar', 'Manejar', 'Dormir'],
-  dificil: ['Telepatía', 'Democracia', 'Nostalgia', 'Inflación', 'Burocracia'],
-  varios:  ['Superhéroe', 'Fantasma', 'Robot', 'Dinosaurio', 'Pirata'],
-  todos:   ['Cantar', 'Reír', 'Saltar', 'Aplaudir', 'Gritar'],
+// P→varios, O→objeto, A→accion, D→dificil, TJ→todos
+const JSON_TO_CATEGORY: Record<string, Category> = {
+  P: 'varios',
+  O: 'objeto',
+  A: 'accion',
+  D: 'dificil',
+  TJ: 'todos',
 };
 
-export function getMimicaWord(category: Category): string | null {
-  const list = MIMICA_WORDS[category];
-  if (list.length === 0) return null;
-  return list[Math.floor(Math.random() * list.length)];
+export function drawCard(): Record<Category, string> {
+  const cards = cardsData.cartas;
+  const card = cards[Math.floor(Math.random() * cards.length)];
+  const result = {} as Record<Category, string>;
+  for (const [key, cat] of Object.entries(JSON_TO_CATEGORY)) {
+    result[cat] = (card.palabras as Record<string, { texto: string }>)[key].texto;
+  }
+  return result;
 }
