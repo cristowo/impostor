@@ -19,9 +19,6 @@ export interface GameState {
   diceResult: number | null;
   targetPosition: number | null;
   winnerId: string | null;
-  // Frenético: true once the current team has swapped their card this turn,
-  // unlocking the "steal the turn" buttons for the other teams.
-  cardReplaced: boolean;
   config: {
     timePerRound: number;
     startFrom: StartSide;
@@ -46,6 +43,59 @@ export const CATEGORY_STYLES: Record<Category, { bg: string; text: string; label
 };
 
 export const CATEGORIES: Category[] = ['varios', 'objeto', 'accion', 'dificil', 'todos'];
+
+// Variantes visuales del tablero. Las casillas siempre usan CATEGORY_STYLES
+// (colores vivos, igual que las cartas); el tema solo cambia las superficies.
+export type BoardTheme = 'dark' | 'light' | 'card';
+
+export interface BoardThemeStyle {
+  page: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  emptyCell: string;
+  legend: string;
+  track: string;
+  btnGhost: string;
+  chip: string;
+}
+
+export const BOARD_THEMES: Record<BoardTheme, BoardThemeStyle> = {
+  dark: {
+    page: 'bg-gray-950',
+    text: 'text-white',
+    textMuted: 'text-gray-400',
+    border: 'border-gray-800',
+    emptyCell: 'bg-gray-900',
+    legend: 'bg-gray-900/60',
+    track: 'bg-gray-800',
+    btnGhost: 'bg-gray-800 hover:bg-gray-700 border-gray-700 text-gray-200',
+    chip: 'bg-gray-800 border-gray-700 text-white',
+  },
+  light: {
+    page: 'bg-stone-100',
+    text: 'text-gray-900',
+    textMuted: 'text-gray-500',
+    border: 'border-gray-300',
+    emptyCell: 'bg-gray-200',
+    legend: 'bg-white',
+    track: 'bg-gray-200',
+    btnGhost: 'bg-white hover:bg-gray-100 border-gray-300 text-gray-700',
+    chip: 'bg-white border-gray-300 text-gray-900',
+  },
+  // Mismo degradado que el reverso de las cartas (ver CardBack).
+  card: {
+    page: 'bg-gradient-to-br from-orange-700 to-orange-950',
+    text: 'text-white',
+    textMuted: 'text-orange-200/80',
+    border: 'border-orange-800/60',
+    emptyCell: 'bg-orange-950/50',
+    legend: 'bg-orange-950/40',
+    track: 'bg-orange-950/50',
+    btnGhost: 'bg-orange-950/40 hover:bg-orange-950/60 border-orange-700/60 text-orange-50',
+    chip: 'bg-orange-950/50 border-orange-700/60 text-orange-50',
+  },
+};
 
 // 13x13 visual grid (rows/cols 0-12). Path cells are the colored squares from
 // the board art; every other cell is rendered empty/black.

@@ -10,12 +10,19 @@ const JSON_TO_CATEGORY: Record<string, Category> = {
   TJ: 'todos',
 };
 
-export function drawCard(): Record<Category, string> {
+export type Difficulty = 'facil' | 'medio' | 'dificil';
+
+export interface CardData {
+  words: Record<Category, string>;
+  difficulty: Difficulty;
+}
+
+export function drawCard(): CardData {
   const cards = cardsData.cartas;
   const card = cards[Math.floor(Math.random() * cards.length)];
-  const result = {} as Record<Category, string>;
+  const words = {} as Record<Category, string>;
   for (const [key, cat] of Object.entries(JSON_TO_CATEGORY)) {
-    result[cat] = (card.palabras as Record<string, { texto: string }>)[key].texto;
+    words[cat] = (card.palabras as Record<string, { texto: string }>)[key].texto;
   }
-  return result;
+  return { words, difficulty: card.dificultad as Difficulty };
 }

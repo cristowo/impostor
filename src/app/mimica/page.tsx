@@ -54,7 +54,6 @@ export default function MimicaLobby() {
       diceResult: null,
       targetPosition: null,
       winnerId: null,
-      cardReplaced: false,
       config: { timePerRound, startFrom },
     };
     localStorage.setItem('mimica_game', JSON.stringify(state));

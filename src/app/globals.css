@@ -24,3 +24,46 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ---- Animaciones reutilizables del mazo de cartas ---- */
+
+/* Robar: la carta nace en el mazo (abajo, pequeña, inclinada) y sube al centro. */
+@keyframes card-draw {
+  from {
+    transform: translateY(40px) scale(0.82) rotate(-7deg);
+    opacity: 0.3;
+  }
+  to {
+    transform: translateY(0) scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+/* Descartar: la carta saliente se desliza, gira y desaparece. */
+@keyframes card-discard {
+  from {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(135%, -12%) rotate(20deg);
+    opacity: 0;
+  }
+}
+
+/* Navegación (Siguiente): entra desde la derecha. */
+@keyframes card-slide-from-right {
+  from { transform: translateX(55%); opacity: 0; }
+  to   { transform: translateX(0);   opacity: 1; }
+}
+
+/* Navegación (Anterior): entra desde la izquierda. */
+@keyframes card-slide-from-left {
+  from { transform: translateX(-55%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+.anim-draw    { animation: card-draw 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.anim-discard { animation: card-discard 0.4s cubic-bezier(0.5, 0, 0.75, 0) both; }
+.anim-next    { animation: card-slide-from-right 0.3s ease-out both; }
+.anim-prev    { animation: card-slide-from-left 0.3s ease-out both; }

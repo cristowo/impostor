@@ -2,12 +2,13 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Drama, Dices, Trophy, Timer, CheckCircle2, XCircle, Undo2, Redo2, Shuffle, Swords } from 'lucide-react';
-import type { GameState } from '@/lib/mimica/game';
+import { Drama, Dices, Trophy, Timer, CheckCircle2, XCircle, Undo2, Redo2, Swords, Sun, Moon, Layers, RotateCcw } from 'lucide-react';
+import type { GameState, BoardTheme } from '@/lib/mimica/game';
 import {
   TEAM_COLORS,
   CATEGORY_STYLES,
   CATEGORIES,
+  BOARD_THEMES,
   GRID_SIZE,
   PATH_LENGTH,
   getPath,
@@ -29,6 +30,7 @@ export default function MimicaBoard() {
   const [future, setFuture] = useState<GameState[]>([]);
   const [ghost, setGhost] = useState<{ teamId: string; pos: number } | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
+  const [theme, setTheme] = useState<BoardTheme>('dark');
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -39,6 +41,8 @@ export default function MimicaBoard() {
     if (histRaw) setHistory(JSON.parse(histRaw));
     const futRaw = localStorage.getItem('mimica_future');
     if (futRaw) setFuture(JSON.parse(futRaw));
+    const themeRaw = localStorage.getItem('mimica_board_theme');
+    if (themeRaw === 'light' || themeRaw === 'dark' || themeRaw === 'card') setTheme(themeRaw);
   }, [router]);
 
   useEffect(() => {
@@ -46,6 +50,15 @@ export default function MimicaBoard() {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, []);
+
+  const THEME_ORDER: BoardTheme[] = ['dark', 'light', 'card'];
+  function toggleTheme() {
+    setTheme((prev) => {
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(prev) + 1) % THEME_ORDER.length];
+      localStorage.setItem('mimica_board_theme', next);
+      return next;
+    });
+  }
 
   const path = state ? getPath(state.config.startFrom) : [];
   const currentTeam = state ? state.teams[state.currentTeamIndex] : null;
@@ -145,7 +158,6 @@ export default function MimicaBoard() {
           diceResult: result,
           targetPosition: target,
           phase: 'acting',
-          cardReplaced: false,
         };
         pushHistory(state);
         persist(next);
@@ -158,6 +170,7 @@ export default function MimicaBoard() {
 
   function startTimer() {
     if (!state) return;
+    if (intervalRef.current) clearInterval(intervalRef.current);
     setTimerRunning(true);
     setTimeLeft(state.config.timePerRound);
     intervalRef.current = setInterval(() => {
@@ -170,28 +183,6 @@ export default function MimicaBoard() {
         return prev - 1;
       });
     }, 1000);
-  }
-
-  function swapCard() {
-    if (!state) return;
-    pushHistory(state);
-    persist({ ...state, cardReplaced: true });
-  }
-
-  function stealTurn(teamId: string) {
-    if (!state) return;
-    const idx = state.teams.findIndex((t) => t.id === teamId);
-    if (idx === -1) return;
-    pushHistory(state);
-    clearTimerUI();
-    persist({
-      ...state,
-      currentTeamIndex: idx,
-      phase: 'rolling',
-      diceResult: null,
-      targetPosition: null,
-      cardReplaced: false,
-    });
   }
 
   function animateMove(teamId: string, steps: number[], onDone: (finalPos: number) => void) {
@@ -228,7 +219,6 @@ export default function MimicaBoard() {
         phase: 'rolling',
         diceResult: null,
         targetPosition: null,
-        cardReplaced: false,
       };
       persist(next);
       return;
@@ -245,7 +235,7 @@ export default function MimicaBoard() {
       const isWin = bounce ? finalPos === PATH_LENGTH : finalPos >= PATH_LENGTH;
 
       if (isWin) {
-        persist({ ...state, teams, phase: 'won', winnerId: team.id, targetPosition: null, cardReplaced: false });
+        persist({ ...state, teams, phase: 'won', winnerId: team.id, targetPosition: null });
         return;
       }
 
@@ -257,7 +247,6 @@ export default function MimicaBoard() {
         phase: 'rolling',
         diceResult: null,
         targetPosition: null,
-        cardReplaced: false,
       });
     });
   }
@@ -277,17 +266,20 @@ export default function MimicaBoard() {
     );
   }
 
+  const t = BOARD_THEMES[theme];
+
   if (state.phase === 'won') {
-    const winner = state.teams.find((t) => t.id === state.winnerId);
+    const winner = state.teams.find((team) => team.id === state.winnerId);
     const colors = winner ? TEAM_COLORS[winner.colorKey] : null;
     return (
-      <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 gap-8">
+      <div className={`min-h-screen ${t.page} ${t.text} flex flex-col items-center justify-center p-6 gap-8`}>
         <Trophy size={80} className="text-amber-400" />
         <div className="text-center">
-          <p className="text-gray-400 text-lg mb-2">¡Ganador!</p>
-          <h1 className={`text-5xl font-black ${colors?.text ?? 'text-white'}`}>{winner?.name}</h1>
+          <p className={`${t.textMuted} text-lg mb-2`}>¡Ganador!</p>
+          <h1 className={`text-5xl font-black ${colors?.text ?? t.text}`}>{winner?.name}</h1>
         </div>
         <button
+          type="button"
           onClick={resetGame}
           className="bg-orange-600 hover:bg-orange-500 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors"
         >
@@ -306,13 +298,12 @@ export default function MimicaBoard() {
 
   const timePercent = state.config.timePerRound ? (timeLeft / state.config.timePerRound) * 100 : 0;
   const timeColor = timePercent > 50 ? 'bg-green-500' : timePercent > 25 ? 'bg-yellow-500' : 'bg-red-500';
-  const otherTeams = state.teams.filter((t) => t.id !== currentTeam?.id);
   const canAct = state.phase === 'acting' && !ghost;
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
+    <div className={`min-h-screen ${t.page} ${t.text} flex flex-col`}>
       {/* Header */}
-      <div className="flex items-center gap-3 p-4 border-b border-gray-800 flex-wrap">
+      <div className={`flex items-center gap-3 p-4 border-b ${t.border} flex-wrap`}>
         <Drama className="text-orange-400" size={24} />
         <span className="font-bold text-orange-400 text-lg">Mímica</span>
         {isFrenetico && (
@@ -321,20 +312,30 @@ export default function MimicaBoard() {
           </span>
         )}
         <button
+          type="button"
           onClick={undo}
           disabled={history.length === 0}
           title="Deshacer última jugada"
-          className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white disabled:opacity-30 disabled:hover:text-gray-400 border border-gray-700 hover:border-gray-600 rounded-lg px-2.5 py-1.5 transition-colors"
+          className={`flex items-center gap-1.5 text-xs disabled:opacity-30 border rounded-lg px-2.5 py-1.5 transition-colors ${t.btnGhost}`}
         >
           <Undo2 size={14} /> Deshacer
         </button>
         <button
+          type="button"
           onClick={redo}
           disabled={future.length === 0}
           title="Rehacer"
-          className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white disabled:opacity-30 disabled:hover:text-gray-400 border border-gray-700 hover:border-gray-600 rounded-lg px-2.5 py-1.5 transition-colors"
+          className={`flex items-center gap-1.5 text-xs disabled:opacity-30 border rounded-lg px-2.5 py-1.5 transition-colors ${t.btnGhost}`}
         >
           <Redo2 size={14} /> Rehacer
+        </button>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title="Cambiar tema del tablero"
+          className={`flex items-center justify-center border rounded-lg p-1.5 transition-colors ${t.btnGhost}`}
+        >
+          {theme === 'dark' ? <Moon size={14} /> : theme === 'light' ? <Sun size={14} /> : <Layers size={14} />}
         </button>
         <div className="ml-auto flex gap-2 flex-wrap">
           {state.teams.map((team) => {
@@ -343,11 +344,11 @@ export default function MimicaBoard() {
               <div
                 key={team.id}
                 className={`flex flex-col items-center px-3 py-1 rounded-lg border ${
-                  team.id === currentTeam?.id ? `${colors.bg} ${colors.border}` : 'bg-gray-800 border-gray-700'
+                  team.id === currentTeam?.id ? `${colors.bg} ${colors.border} text-white` : t.chip
                 }`}
               >
                 <span className="text-xs font-bold truncate max-w-[60px]">{team.name}</span>
-                <span className="text-xs text-gray-300">{team.position}/{PATH_LENGTH}</span>
+                <span className="text-xs opacity-80">{team.position}/{PATH_LENGTH}</span>
               </div>
             );
           })}
@@ -366,11 +367,11 @@ export default function MimicaBoard() {
                 const key = `${row}-${col}`;
                 const cell = cellMap.get(key);
                 if (!cell) {
-                  return <div key={key} className="bg-gray-900 rounded-sm aspect-square" />;
+                  return <div key={key} className={`${t.emptyCell} rounded-sm aspect-square`} />;
                 }
                 const style = CATEGORY_STYLES[cell.category as keyof typeof CATEGORY_STYLES];
                 const teamsHere = state.teams.filter(
-                  (t) => t.position === cell.squareIndex && t.id !== ghost?.teamId
+                  (team) => team.position === cell.squareIndex && team.id !== ghost?.teamId
                 );
                 const isEndpoint = cell.squareIndex === 1 || cell.squareIndex === PATH_LENGTH;
                 const isGhostHere = ghost?.pos === cell.squareIndex;
@@ -411,17 +412,17 @@ export default function MimicaBoard() {
                       >
                         <div
                           className="w-5 h-5 lg:w-6 lg:h-6 rounded-full border-2 border-white shadow-lg scale-125 transition-transform"
-                          style={{ backgroundColor: TEAM_COLORS[state.teams.find((t) => t.id === ghost.teamId)?.colorKey ?? 'red'].piece }}
+                          style={{ backgroundColor: TEAM_COLORS[state.teams.find((team) => team.id === ghost.teamId)?.colorKey ?? 'red'].piece }}
                         />
                       </div>
                     )}
                     {teamsHere.length > 0 && (
                       <div className="absolute inset-0 flex items-center justify-center gap-0.5 flex-wrap p-0.5">
-                        {teamsHere.map((t) => (
+                        {teamsHere.map((team) => (
                           <div
-                            key={t.id}
+                            key={team.id}
                             className={`${pieceSizeClass(teamsHere.length)} rounded-full border border-white shadow`}
-                            style={{ backgroundColor: TEAM_COLORS[t.colorKey].piece }}
+                            style={{ backgroundColor: TEAM_COLORS[team.colorKey].piece }}
                           />
                         ))}
                       </div>
@@ -431,24 +432,10 @@ export default function MimicaBoard() {
               })
             )}
           </div>
-
-          {/* Color legend */}
-          <div className="w-full max-w-[520px] lg:max-w-[820px] grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-            {CATEGORIES.map((category) => {
-              const style = CATEGORY_STYLES[category];
-              return (
-                <div key={category} className="flex items-center gap-2 bg-gray-900/60 rounded-lg px-2.5 py-1.5">
-                  <span className={`w-3.5 h-3.5 rounded-sm shrink-0 ${style.bg}`} />
-                  <span className="font-semibold text-gray-200 shrink-0">{style.label}:</span>
-                  <span className="text-gray-500 truncate">{style.description}</span>
-                </div>
-              );
-            })}
-          </div>
         </div>
 
         {/* Sidebar on desktop / footer on mobile: turn + dice + acting controls */}
-        <div className="lg:w-96 lg:shrink-0 border-t lg:border-t-0 lg:border-l border-gray-800 p-4 lg:p-6 space-y-4 lg:overflow-y-auto">
+        <div className={`lg:w-96 lg:shrink-0 border-t lg:border-t-0 lg:border-l ${t.border} p-4 lg:p-6 space-y-4 lg:overflow-y-auto flex flex-col`}>
           {currentTeam && (
             <div className="flex items-center gap-4">
               <div
@@ -456,7 +443,7 @@ export default function MimicaBoard() {
                 style={{ backgroundColor: TEAM_COLORS[currentTeam.colorKey].piece }}
               />
               <div>
-                <p className="text-xs text-gray-400">Turno de</p>
+                <p className={`text-xs ${t.textMuted}`}>Turno de</p>
                 <p className={`font-bold text-lg ${TEAM_COLORS[currentTeam.colorKey].text}`}>{currentTeam.name}</p>
               </div>
               <div className="ml-auto text-5xl select-none">
@@ -467,6 +454,7 @@ export default function MimicaBoard() {
 
           {state.phase === 'rolling' && (
             <button
+              type="button"
               onClick={handleRoll}
               disabled={rolling || !!ghost}
               className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 transition-colors text-lg"
@@ -485,6 +473,7 @@ export default function MimicaBoard() {
 
               {!timerRunning && timeLeft === state.config.timePerRound && (
                 <button
+                  type="button"
                   onClick={startTimer}
                   className="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl transition-colors"
                 >
@@ -496,20 +485,31 @@ export default function MimicaBoard() {
                 <>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-1.5 text-gray-400">
+                      <div className={`flex items-center gap-1.5 ${t.textMuted}`}>
                         <Timer size={16} /> <span>Tiempo</span>
                       </div>
-                      <span className={`font-mono font-bold text-xl ${timeLeft <= 10 ? 'text-red-400 animate-pulse' : 'text-white'}`}>
-                        {timeLeft}s
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={startTimer}
+                          title="Reiniciar tiempo"
+                          className={`flex items-center gap-1 text-xs border rounded-lg px-2 py-1 transition-colors ${t.btnGhost}`}
+                        >
+                          <RotateCcw size={13} /> Reiniciar
+                        </button>
+                        <span className={`font-mono font-bold text-xl ${timeLeft <= 10 ? 'text-red-400 animate-pulse' : t.text}`}>
+                          {timeLeft}s
+                        </span>
+                      </div>
                     </div>
-                    <div className="w-full bg-gray-800 rounded-full h-2.5">
+                    <div className={`w-full ${t.track} rounded-full h-2.5`}>
                       <div className={`h-2.5 rounded-full transition-all ${timeColor}`} style={{ width: `${timePercent}%` }} />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <button
+                      type="button"
                       onClick={() => resolveRound(true)}
                       disabled={!canAct}
                       className="bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
@@ -517,6 +517,7 @@ export default function MimicaBoard() {
                       <CheckCircle2 size={20} /> Adivinaron
                     </button>
                     <button
+                      type="button"
                       onClick={() => resolveRound(false)}
                       disabled={!canAct}
                       className="bg-red-800 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
@@ -527,38 +528,29 @@ export default function MimicaBoard() {
                 </>
               )}
 
-              <div className="pt-2 border-t border-gray-800 space-y-2">
-                <button
-                  onClick={swapCard}
-                  disabled={state.cardReplaced || !canAct}
-                  className="w-full flex items-center justify-center gap-2 text-sm font-medium bg-gray-800 hover:bg-gray-700 disabled:opacity-40 border border-gray-700 text-gray-200 py-2.5 rounded-xl transition-colors"
-                >
-                  <Shuffle size={16} /> Cambiar carta
-                </button>
-
-                {state.cardReplaced && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-gray-500">
-                      Carta cambiada — si otro equipo la adivina, puede robar el turno (así el equipo en mesa
-                      no se queda con las casillas):
-                    </p>
-                    <div className="grid grid-cols-1 gap-1.5">
-                      {otherTeams.map((team) => (
-                        <button
-                          key={team.id}
-                          onClick={() => stealTurn(team.id)}
-                          disabled={!canAct}
-                          className={`flex items-center justify-center gap-2 text-sm font-medium py-2 rounded-xl border disabled:opacity-40 transition-colors ${TEAM_COLORS[team.colorKey].bg} ${TEAM_COLORS[team.colorKey].border} text-white`}
-                        >
-                          {team.name} robó el turno
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className={`pt-2 border-t ${t.border}`}>
+                <p className={`text-xs ${t.textMuted}`}>
+                  Si se cambia la carta, el otro equipo puede adivinarla y robar el turno
+                  (en Frenético), y lo mismo si la categoría es «Todos juegan». En ese caso,
+                  presiona «No adivinaron».
+                </p>
               </div>
             </div>
           )}
+
+          {/* Leyenda de colores */}
+          <div className={`lg:mt-auto pt-4 border-t ${t.border} grid grid-cols-1 gap-1.5 text-xs`}>
+            {CATEGORIES.map((category) => {
+              const style = CATEGORY_STYLES[category];
+              return (
+                <div key={category} className={`flex items-center gap-2 ${t.legend} rounded-lg px-2.5 py-1.5`}>
+                  <span className={`w-3.5 h-3.5 rounded-sm shrink-0 ${style.bg}`} />
+                  <span className={`font-semibold shrink-0 ${t.text}`}>{style.label}:</span>
+                  <span className={`${t.textMuted} truncate`}>{style.description}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
