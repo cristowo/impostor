@@ -11,6 +11,15 @@ interface Point {
   color: string;
 }
 
+interface Drop {
+  left: number;
+  size: number;
+  rise: number;
+  sway: number;
+  delay: number;
+  o: number;
+}
+
 type Phase = 'waiting' | 'counting' | 'result';
 
 const PALETTE = [
@@ -26,6 +35,7 @@ export default function FingerPicker() {
   const [winner, setWinner] = useState<Point | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [drops, setDrops] = useState<Drop[]>([]);
 
   const phaseRef = useRef<Phase>(phase);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,6 +56,20 @@ export default function FingerPicker() {
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
+  }, []);
+
+  // Gotas con parámetros aleatorios: solo en el cliente para no romper la hidratación.
+  useEffect(() => {
+    setDrops(
+      Array.from({ length: 14 }, () => ({
+        left: Math.random() * 100,
+        size: 44 + Math.random() * 56,
+        rise: 7 + Math.random() * 6,
+        sway: 3 + Math.random() * 3,
+        delay: Math.random() * 9,
+        o: 0.25 + Math.random() * 0.3,
+      }))
+    );
   }, []);
 
   const selectWinner = useCallback(() => {
@@ -167,12 +191,9 @@ export default function FingerPicker() {
 
   const remainingMs = deadline ? Math.max(0, deadline - now) : 0;
   const winnerStillThere = winner ? points.some((p) => p.id === winner.id) : false;
-  const decidingGradient =
-    phase === 'counting' && points.length > 0
-      ? `conic-gradient(${points
-          .map((p, i) => `${p.color} ${(i / points.length) * 360}deg ${((i + 1) / points.length) * 360}deg`)
-          .join(', ')})`
-      : undefined;
+
+  // El color de las gotas se adapta a los dedos durante la cuenta.
+  const dropColors = phase === 'counting' && points.length > 0 ? points.map((p) => p.color) : PALETTE;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col overflow-hidden">
@@ -200,6 +221,28 @@ export default function FingerPicker() {
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
       >
+        {/* Fondo: gotas de color flotantes */}
+        {phase !== 'result' && (
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            {drops.map((d, i) => (
+              <div
+                key={i}
+                className="absolute rounded-full"
+                style={{
+                  left: `${d.left}%`,
+                  width: d.size,
+                  height: d.size,
+                  marginLeft: -d.size / 2,
+                  backgroundColor: dropColors[i % dropColors.length],
+                  filter: 'blur(8px)',
+                  ['--o' as string]: d.o,
+                  animation: `drop-rise ${d.rise}s linear ${d.delay}s infinite, drop-sway ${d.sway}s ease-in-out ${d.delay}s infinite alternate`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
         {phase === 'waiting' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 pointer-events-none">
             <Hand size={48} className="text-gray-600" />
@@ -208,13 +251,6 @@ export default function FingerPicker() {
               dejen de aparecer dedos nuevos por 3 segundos, se elige a uno al azar.
             </p>
           </div>
-        )}
-
-        {decidingGradient && (
-          <div
-            className="absolute inset-0 opacity-25 animate-spin [animation-duration:5s] pointer-events-none"
-            style={{ background: decidingGradient }}
-          />
         )}
 
         {phase === 'counting' && (
@@ -226,21 +262,55 @@ export default function FingerPicker() {
         {points.map((p) => {
           const isWinner = phase === 'result' && winner?.id === p.id;
           const size = isWinner ? 120 : 64;
+          const dim = phase === 'result' && !isWinner;
           return (
-            <div
-              key={p.id}
-              className={`absolute rounded-full border-4 border-white shadow-xl transition-all ${isWinner ? 'animate-pulse' : ''}`}
-              style={{
-                left: p.x,
-                top: p.y,
-                width: size,
-                height: size,
-                marginLeft: -size / 2,
-                marginTop: -size / 2,
-                backgroundColor: p.color,
-                opacity: phase === 'result' && !isWinner ? 0.25 : 1,
-              }}
-            />
+            <div key={p.id}>
+              {/* Estela: halo difuso que sigue al dedo con retardo */}
+              <div
+                className="absolute rounded-full pointer-events-none transition-all duration-500 ease-out"
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  width: size * 1.9,
+                  height: size * 1.9,
+                  marginLeft: -size * 0.95,
+                  marginTop: -size * 0.95,
+                  backgroundColor: p.color,
+                  filter: 'blur(14px)',
+                  opacity: dim ? 0.1 : 0.4,
+                }}
+              />
+              {/* Onda expansiva mientras se cuenta */}
+              {phase === 'counting' && (
+                <div
+                  className="absolute rounded-full border-2 pointer-events-none"
+                  style={{
+                    left: p.x,
+                    top: p.y,
+                    width: size,
+                    height: size,
+                    marginLeft: -size / 2,
+                    marginTop: -size / 2,
+                    borderColor: p.color,
+                    animation: 'finger-ripple 1.5s ease-out infinite',
+                  }}
+                />
+              )}
+              {/* Dedo */}
+              <div
+                className={`absolute rounded-full border-4 border-white shadow-xl transition-all ${isWinner ? 'animate-pulse' : ''}`}
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  width: size,
+                  height: size,
+                  marginLeft: -size / 2,
+                  marginTop: -size / 2,
+                  backgroundColor: p.color,
+                  opacity: dim ? 0.25 : 1,
+                }}
+              />
+            </div>
           );
         })}
 
