@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Palette, ArrowRight } from 'lucide-react';
+import { BackButton } from '@/app/BackButton';
 
 export default function PinturilloLanding() {
   const router = useRouter();
@@ -56,7 +57,8 @@ export default function PinturilloLanding() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-4">
+    <div className="relative min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-4">
+      <BackButton />
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">

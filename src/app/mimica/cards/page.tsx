@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCardDeck, type DrawnCard } from '@/lib/mimica/useCardDeck';
+import { BackButton } from '@/app/BackButton';
 import { Card } from './Card';
 import { Deck } from './Deck';
 import { CardControls } from './CardControls';
@@ -41,7 +42,8 @@ export default function MimicaCards() {
   const { current } = deck;
 
   return (
-    <div className="min-h-screen text-white flex flex-col items-center justify-center gap-6 p-5 bg-[radial-gradient(circle_at_50%_35%,#1f2430_0%,#0a0a0a_72%)]">
+    <div className="relative min-h-screen text-white flex flex-col items-center justify-center gap-6 p-5 bg-[radial-gradient(circle_at_50%_35%,#1f2430_0%,#0a0a0a_72%)]">
+      <BackButton />
       {/* Encabezado compacto */}
       <div className="text-center">
         <h1 className="text-xl font-bold text-orange-400">Cartas · Mímica</h1>

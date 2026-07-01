@@ -1,6 +1,7 @@
 'use client';
 
 import { Sword, Castle, Lock, Crown } from 'lucide-react';
+import { BackButton } from '@/app/BackButton';
 import type { ImpostorGame } from './hooks/useImpostorGame';
 
 const MODE_ICON: Record<string, React.ReactNode> = {
@@ -30,7 +31,8 @@ export function SetupScreen({ game }: { game: ImpostorGame }) {
   const accent = ACCENT[gameMode] ?? ACCENT.lol;
 
   return (
-    <div className="min-h-screen bg-slate-900 text-blue-100 flex flex-col items-center justify-center p-4 font-sans">
+    <div className="relative min-h-screen bg-slate-900 text-blue-100 flex flex-col items-center justify-center p-4 font-sans">
+      <BackButton />
       <div className="w-full max-w-md bg-slate-800 border-2 border-slate-600 rounded-xl shadow-2xl shadow-blue-900/50 p-8 relative overflow-hidden">
         <div className={`absolute top-0 left-0 w-full h-2 bg-gradient-to-r ${accent.bar}`} />
 

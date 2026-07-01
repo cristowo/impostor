@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Drama, Plus, Trash2, ArrowRight, Shuffle } from 'lucide-react';
+import { BackButton } from '@/app/BackButton';
 import type { TeamColor, Team, GameState, GameMode } from '@/lib/mimica/game';
 import { TEAM_COLORS, BOARDS, BOARD_IDS, DEFAULT_BOARD_ID } from '@/lib/mimica/game';
 
@@ -79,7 +80,8 @@ export default function MimicaLobby() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-4">
+    <div className="relative min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-4">
+      <BackButton />
       <div className="w-full max-w-md space-y-6">
         {/* Header */}
         <div className="text-center">
