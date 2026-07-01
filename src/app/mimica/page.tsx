@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Drama, Plus, Trash2, ArrowRight } from 'lucide-react';
-import type { TeamColor, Team, GameState, StartSide, GameMode } from '@/lib/mimica/game';
-import { TEAM_COLORS } from '@/lib/mimica/game';
+import Image from 'next/image';
+import { Drama, Plus, Trash2, ArrowRight, Shuffle } from 'lucide-react';
+import type { TeamColor, Team, GameState, GameMode } from '@/lib/mimica/game';
+import { TEAM_COLORS, BOARDS, BOARD_IDS, DEFAULT_BOARD_ID } from '@/lib/mimica/game';
 
 const DEFAULT_COLORS: TeamColor[] = ['red', 'blue', 'green', 'yellow'];
 const ALL_COLORS = Object.keys(TEAM_COLORS) as TeamColor[];
@@ -21,13 +22,18 @@ export default function MimicaLobby() {
     makeTeam('Equipo 2', 'blue'),
   ]);
   const [timePerRound, setTimePerRound] = useState(60);
-  const [startFrom, setStartFrom] = useState<StartSide>('red');
   const [mode, setMode] = useState<GameMode>('clasico');
+  const [boardId, setBoardId] = useState<string>(DEFAULT_BOARD_ID);
   const [error, setError] = useState('');
   const [openPicker, setOpenPicker] = useState<string | null>(null);
 
   // Frenético es 1v1 (el robo de turno solo tiene sentido entre dos equipos).
   const maxTeams = mode === 'frenetico' ? 2 : 4;
+
+  function pickRandomBoard() {
+    const pool = BOARD_IDS.filter((id) => id !== boardId);
+    setBoardId(pool.length ? pool[Math.floor(Math.random() * pool.length)] : boardId);
+  }
 
   function chooseMode(next: GameMode) {
     setMode(next);
@@ -63,7 +69,7 @@ export default function MimicaLobby() {
       diceResult: null,
       targetPosition: null,
       winnerId: null,
-      config: { timePerRound, startFrom },
+      config: { timePerRound, startFrom: 'red', boardId },
     };
     // Partida nueva: descartar el historial de deshacer/rehacer de la anterior.
     localStorage.removeItem('mimica_history');
@@ -204,32 +210,35 @@ export default function MimicaLobby() {
           </div>
         </div>
 
-        {/* Start side */}
-        <div className="bg-gray-900 rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Empezar desde</h2>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => setStartFrom('red')}
-              className={`py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2 ${
-                startFrom === 'red'
-                  ? 'bg-red-600 border-red-500 text-white'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
-              }`}
-            >
-              🔴 Extremo rojo
-            </button>
-            <button
-              onClick={() => setStartFrom('yellow')}
-              className={`py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center justify-center gap-2 ${
-                startFrom === 'yellow'
-                  ? 'bg-yellow-500 border-yellow-400 text-white'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
-              }`}
-            >
-              🟡 Extremo amarillo
-            </button>
+        {/* Board — solo se muestra cuando hay más de un tablero disponible */}
+        {BOARD_IDS.length > 1 && (
+          <div className="bg-gray-900 rounded-2xl p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Tablero</h2>
+            <div className="flex flex-wrap gap-2">
+              {BOARD_IDS.map((id, i) => (
+                <button
+                  key={id}
+                  onClick={() => setBoardId(id)}
+                  title={BOARDS[id].name}
+                  className={`flex-1 min-w-[56px] aspect-square flex items-center justify-center rounded-xl border transition-all ${
+                    boardId === id
+                      ? 'bg-orange-600 border-orange-500'
+                      : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                  }`}
+                >
+                  <Image src={`/tableros/${i + 1}.png`} alt={BOARDS[id].name} width={52} height={52} />
+                </button>
+              ))}
+              <button
+                onClick={pickRandomBoard}
+                title="Tablero al azar"
+                className="flex-1 min-w-[56px] aspect-square flex items-center justify-center rounded-xl border bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600 hover:text-white transition-all"
+              >
+                <Shuffle size={24} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
 

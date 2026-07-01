@@ -9,12 +9,12 @@ import {
   CATEGORY_STYLES,
   CATEGORIES,
   BOARD_THEMES,
-  GRID_SIZE,
-  PATH_LENGTH,
+  getBoard,
   getPath,
   rollDice,
   computeMoveSteps,
 } from '@/lib/mimica/game';
+import { BoardGrid } from './BoardGrid';
 
 const STEP_DELAY = 160;
 const HISTORY_LIMIT = 20;
@@ -60,7 +60,10 @@ export default function MimicaBoard() {
     });
   }
 
-  const path = state ? getPath(state.config.startFrom) : [];
+  const board = state ? getBoard(state.config.boardId) : null;
+  const path = board ? getPath(board, state!.config.startFrom) : [];
+  const pathLength = board?.path.length ?? 0;
+  const gridSize = board?.gridSize ?? 13;
   const currentTeam = state ? state.teams[state.currentTeamIndex] : null;
   const isFrenetico = state?.mode === 'frenetico';
   const targetCategory =
@@ -69,18 +72,12 @@ export default function MimicaBoard() {
   // Route preview: shown right after rolling, before the move is resolved.
   const previewSteps =
     state && currentTeam && state.phase === 'acting' && state.diceResult && !ghost
-      ? computeMoveSteps(currentTeam.position, state.diceResult, PATH_LENGTH, isFrenetico)
+      ? computeMoveSteps(currentTeam.position, state.diceResult, pathLength, isFrenetico)
       : [];
   const previewActive = previewSteps.length > 0;
   const previewStart = currentTeam?.position ?? 0;
   const previewTarget = previewSteps[previewSteps.length - 1] ?? null;
   const previewSet = new Set(previewSteps);
-
-  function pieceSizeClass(count: number) {
-    if (count <= 1) return 'w-4 h-4 lg:w-5 lg:h-5';
-    if (count === 2) return 'w-3.5 h-3.5 lg:w-4 lg:h-4';
-    return 'w-2.5 h-2.5 lg:w-3 lg:h-3';
-  }
 
   function persist(next: GameState) {
     localStorage.setItem('mimica_game', JSON.stringify(next));
@@ -151,7 +148,7 @@ export default function MimicaBoard() {
         setDiceAnim(result);
         setRolling(false);
 
-        const steps = computeMoveSteps(currentTeam.position, result, PATH_LENGTH, state.mode === 'frenetico');
+        const steps = computeMoveSteps(currentTeam.position, result, pathLength, state.mode === 'frenetico');
         const target = steps[steps.length - 1] ?? currentTeam.position;
         const next: GameState = {
           ...state,
@@ -225,14 +222,14 @@ export default function MimicaBoard() {
     }
 
     const bounce = state.mode === 'frenetico';
-    const steps = computeMoveSteps(currentTeam.position, state.diceResult ?? 0, PATH_LENGTH, bounce);
+    const steps = computeMoveSteps(currentTeam.position, state.diceResult ?? 0, pathLength, bounce);
 
     animateMove(currentTeam.id, steps, (finalPos) => {
       const teams = state.teams.map((t) => ({ ...t }));
       const team = teams[state.currentTeamIndex];
       team.position = finalPos;
 
-      const isWin = bounce ? finalPos === PATH_LENGTH : finalPos >= PATH_LENGTH;
+      const isWin = bounce ? finalPos === pathLength : finalPos >= pathLength;
 
       if (isWin) {
         persist({ ...state, teams, phase: 'won', winnerId: team.id, targetPosition: null });
@@ -291,10 +288,6 @@ export default function MimicaBoard() {
 
   const diceDisplay = diceAnim ?? state.diceResult;
   const DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-  const cellMap = new Map<string, { category: string; squareIndex: number }>();
-  path.forEach((cell, i) => {
-    cellMap.set(`${cell.row}-${cell.col}`, { category: cell.category, squareIndex: i + 1 });
-  });
 
   const timePercent = state.config.timePerRound ? (timeLeft / state.config.timePerRound) * 100 : 0;
   const timeColor = timePercent > 50 ? 'bg-green-500' : timePercent > 25 ? 'bg-yellow-500' : 'bg-red-500';
@@ -348,7 +341,7 @@ export default function MimicaBoard() {
                 }`}
               >
                 <span className="text-xs font-bold truncate max-w-[60px]">{team.name}</span>
-                <span className="text-xs opacity-80">{team.position}/{PATH_LENGTH}</span>
+                <span className="text-xs opacity-80">{team.position}/{pathLength}</span>
               </div>
             );
           })}
@@ -358,80 +351,19 @@ export default function MimicaBoard() {
       <div className="flex flex-col lg:flex-row max-lg:landscape:flex-row flex-1 lg:overflow-hidden max-lg:landscape:overflow-hidden">
         {/* Board */}
         <div className="flex-1 overflow-auto p-3 lg:p-8 flex flex-col items-center justify-center gap-4">
-          <div
-            className="grid gap-0.5 lg:gap-1 mx-auto w-full max-w-[520px] lg:max-w-[820px] max-lg:landscape:max-w-[calc(100dvh-6rem)]"
-            style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))` }}
-          >
-            {Array.from({ length: GRID_SIZE }, (_, row) =>
-              Array.from({ length: GRID_SIZE }, (_, col) => {
-                const key = `${row}-${col}`;
-                const cell = cellMap.get(key);
-                if (!cell) {
-                  return <div key={key} className={`${t.emptyCell} rounded-sm aspect-square`} />;
-                }
-                const style = CATEGORY_STYLES[cell.category as keyof typeof CATEGORY_STYLES];
-                const teamsHere = state.teams.filter(
-                  (team) => team.position === cell.squareIndex && team.id !== ghost?.teamId
-                );
-                const isEndpoint = cell.squareIndex === 1 || cell.squareIndex === PATH_LENGTH;
-                const isGhostHere = ghost?.pos === cell.squareIndex;
-                const isTrailHere = !isGhostHere && trail.includes(cell.squareIndex);
-
-                const isPreviewStart = previewActive && cell.squareIndex === previewStart;
-                const isPreviewTarget = previewActive && cell.squareIndex === previewTarget;
-                const isPreviewRoute = previewActive && !isPreviewStart && !isPreviewTarget && previewSet.has(cell.squareIndex);
-                const isDimmed = previewActive && !isPreviewStart && !isPreviewTarget && !isPreviewRoute;
-
-                return (
-                  <div
-                    key={key}
-                    className={`relative ${style.bg} rounded-sm aspect-square flex items-center justify-center border transition-all duration-300 ${
-                      isPreviewTarget
-                        ? 'border-white ring-2 ring-white scale-110 z-10'
-                        : isPreviewStart
-                          ? 'border-white ring-2 ring-cyan-300 z-10'
-                          : isEndpoint
-                            ? 'border-white/60'
-                            : 'border-black/20'
-                    } ${isDimmed ? 'brightness-[0.35] saturate-50' : ''}`}
-                    title={`Casilla ${cell.squareIndex}`}
-                  >
-                    {isPreviewRoute && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-2 h-2 rounded-full bg-white/80" />
-                      </div>
-                    )}
-                    {isTrailHere && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-2 h-2 rounded-full bg-white/70 animate-pulse" />
-                      </div>
-                    )}
-                    {isGhostHere && ghost && (
-                      <div
-                        className="absolute inset-0 flex items-center justify-center"
-                      >
-                        <div
-                          className="w-5 h-5 lg:w-6 lg:h-6 rounded-full border-2 border-white shadow-lg scale-125 transition-transform"
-                          style={{ backgroundColor: TEAM_COLORS[state.teams.find((team) => team.id === ghost.teamId)?.colorKey ?? 'red'].piece }}
-                        />
-                      </div>
-                    )}
-                    {teamsHere.length > 0 && (
-                      <div className="absolute inset-0 flex items-center justify-center gap-0.5 flex-wrap p-0.5">
-                        {teamsHere.map((team) => (
-                          <div
-                            key={team.id}
-                            className={`${pieceSizeClass(teamsHere.length)} rounded-full border border-white shadow`}
-                            style={{ backgroundColor: TEAM_COLORS[team.colorKey].piece }}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <BoardGrid
+            path={path}
+            gridSize={gridSize}
+            pathLength={pathLength}
+            teams={state.teams}
+            ghost={ghost}
+            trail={trail}
+            previewActive={previewActive}
+            previewStart={previewStart}
+            previewTarget={previewTarget}
+            previewSet={previewSet}
+            emptyCellClass={t.emptyCell}
+          />
         </div>
 
         {/* Sidebar on desktop / footer on mobile: turn + dice + acting controls */}

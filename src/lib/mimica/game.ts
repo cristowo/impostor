@@ -22,6 +22,7 @@ export interface GameState {
   config: {
     timePerRound: number;
     startFrom: StartSide;
+    boardId: string;
   };
 }
 
@@ -97,10 +98,6 @@ export const BOARD_THEMES: Record<BoardTheme, BoardThemeStyle> = {
   },
 };
 
-// 13x13 visual grid (rows/cols 0-12). Path cells are the colored squares from
-// the board art; every other cell is rendered empty/black.
-export const GRID_SIZE = 13;
-
 type ColorLetter = 'B' | 'N' | 'G' | 'R' | 'Y';
 
 const COLOR_TO_CATEGORY: Record<ColorLetter, Category> = {
@@ -111,10 +108,29 @@ const COLOR_TO_CATEGORY: Record<ColorLetter, Category> = {
   Y: 'todos',
 };
 
-// Traced from the board art: a single winding path of 55 squares with two
-// loose ends — the red square (7,3) and the yellow square (5,3) on the left
-// side. Order goes red-end -> yellow-end.
-const RAW_PATH: [number, number, ColorLetter][] = [
+export interface PathCell {
+  row: number;
+  col: number;
+  category: Category;
+}
+
+function buildPath(raw: [number, number, ColorLetter][]): PathCell[] {
+  return raw.map(([row, col, color]) => ({ row, col, category: COLOR_TO_CATEGORY[color] }));
+}
+
+// Un tablero: grilla NxN + camino de casillas (orden: extremo rojo -> amarillo).
+// Toda la lógica de juego trabaja sobre esta forma, así que otro tablero es
+// solo otra `path` + `gridSize`.
+export interface BoardDef {
+  id: string;
+  name: string;
+  gridSize: number;
+  path: PathCell[];
+}
+
+// Serpentina 13×13: camino sinuoso de 55 casillas con dos extremos sueltos
+// — el rojo (7,3) y el amarillo (5,3) al costado izquierdo.
+const SERPENTINA_RAW: [number, number, ColorLetter][] = [
   [7, 3, 'R'], [7, 2, 'G'], [7, 1, 'N'], [8, 1, 'B'], [9, 1, 'Y'],
   [10, 1, 'R'], [11, 1, 'G'], [11, 2, 'N'], [11, 3, 'B'], [11, 4, 'Y'],
   [11, 5, 'R'], [10, 5, 'G'], [9, 5, 'N'], [9, 6, 'B'], [9, 7, 'Y'],
@@ -128,22 +144,114 @@ const RAW_PATH: [number, number, ColorLetter][] = [
   [3, 1, 'R'], [4, 1, 'G'], [5, 1, 'N'], [5, 2, 'B'], [5, 3, 'Y'],
 ];
 
-export interface PathCell {
-  row: number;
-  col: number;
-  category: Category;
+// --- Tableros trazados desde una grilla de emojis (🟨 = casilla, resto = vacío) ---
+const PATH_CYCLE: Category[] = ['varios', 'objeto', 'accion', 'dificil', 'todos'];
+
+// Convierte la grilla en un camino ordenado. Asume un único camino simple
+// (cada casilla con ≤2 vecinas y exactamente 2 extremos); las categorías se
+// ciclan a lo largo del recorrido.
+function traceBoard(grid: string): PathCell[] {
+  const rows = grid.trim().split('\n').map((r) => [...r]);
+  const H = rows.length;
+  const W = rows[0].length;
+  const isP = (r: number, c: number) => r >= 0 && r < H && c >= 0 && c < W && rows[r][c] === '🟨';
+  const nb = (r: number, c: number) =>
+    ([[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]] as [number, number][]).filter(([a, b]) => isP(a, b));
+
+  const cells: [number, number][] = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (isP(r, c)) cells.push([r, c]);
+  const start = cells.find(([r, c]) => nb(r, c).length === 1) ?? cells[0];
+
+  const visited = new Set<string>();
+  const key = (r: number, c: number) => `${r},${c}`;
+  const order: PathCell[] = [];
+  let cur: [number, number] | undefined = start;
+  let i = 0;
+  while (cur) {
+    const r: number = cur[0];
+    const c: number = cur[1];
+    visited.add(key(r, c));
+    order.push({ row: r, col: c, category: PATH_CYCLE[i % PATH_CYCLE.length] });
+    i++;
+    const next: [number, number] | undefined = nb(r, c).find(([a, b]) => !visited.has(key(a, b)));
+    cur = next;
+  }
+  return order;
 }
 
-const PATH_FROM_RED: PathCell[] = RAW_PATH.map(([row, col, color]) => ({
-  row,
-  col,
-  category: COLOR_TO_CATEGORY[color],
-}));
+const GRID_LABERINTO = `🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥
+🟥🟨🟨🟨🟨🟨🟥🟨🟨🟨🟨🟨🟥
+🟥🟨🟥🟥🟥🟨🟥🟨🟥🟥🟥🟨🟥
+🟥🟨🟨🟨🟥🟨🟥🟨🟥🟨🟨🟨🟥
+🟥🟥🟥🟨🟥🟨🟥🟨🟥🟨🟥🟥🟥
+🟥🟨🟨🟨🟥🟨🟥🟨🟥🟨🟨🟨🟥
+🟥🟨🟥🟥🟥🟥🟥🟥🟥🟥🟥🟨🟥
+🟥🟨🟨🟨🟥🟨🟨🟨🟥🟨🟨🟨🟥
+🟥🟥🟥🟨🟥🟨🟥🟨🟥🟨🟥🟥🟥
+🟥🟨🟨🟨🟥🟨🟥🟨🟥🟨🟨🟨🟥
+🟥🟨🟥🟥🟥🟨🟥🟨🟥🟥🟥🟨🟥
+🟥🟨🟨🟨🟨🟨🟥🟨🟨🟨🟨🟨🟥
+🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥`;
 
-export const PATH_LENGTH = PATH_FROM_RED.length; // 55
+const GRID_ESPIRAL = `🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥
+🟥🟨🟥🟨🟨🟨🟨🟨🟨🟨🟨🟨🟥
+🟥🟨🟥🟨🟥🟥🟥🟥🟥🟥🟥🟨🟥
+🟥🟨🟥🟨🟥🟨🟨🟨🟨🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟨🟥🟥🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟨🟥🟨🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟨🟥🟨🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟨🟨🟨🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟥🟥🟥🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟨🟨🟨🟨🟨🟨🟥🟨🟥
+🟥🟨🟥🟥🟥🟥🟥🟥🟥🟥🟥🟨🟥
+🟥🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟥
+🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥`;
 
-export function getPath(startFrom: StartSide): PathCell[] {
-  return startFrom === 'red' ? PATH_FROM_RED : [...PATH_FROM_RED].reverse();
+const GRID_ROMBO = `🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥
+🟥🟥🟥🟨🟨🟨🟨🟨🟨🟨🟥🟥🟥
+🟥🟥🟨🟨🟥🟥🟥🟥🟥🟨🟨🟥🟥
+🟥🟨🟨🟥🟥🟨🟥🟨🟥🟥🟨🟨🟥
+🟥🟨🟥🟥🟨🟨🟥🟨🟨🟥🟥🟨🟥
+🟥🟨🟥🟨🟨🟥🟥🟥🟨🟨🟥🟨🟥
+🟥🟨🟥🟨🟥🟥🟥🟥🟥🟨🟥🟨🟥
+🟥🟨🟥🟨🟨🟥🟥🟥🟨🟨🟥🟨🟥
+🟥🟨🟥🟥🟨🟨🟥🟨🟨🟥🟥🟨🟥
+🟥🟨🟨🟥🟥🟨🟥🟨🟥🟥🟨🟨🟥
+🟥🟥🟨🟨🟥🟨🟥🟨🟥🟨🟨🟥🟥
+🟥🟥🟥🟨🟨🟨🟥🟨🟨🟨🟥🟥🟥
+🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥`;
+
+const GRID_DIAMANTE = `🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥
+🟥🟥🟨🟨🟨🟥🟥🟥🟨🟨🟨🟥🟥
+🟥🟨🟨🟥🟨🟥🟥🟥🟨🟥🟨🟨🟥
+🟥🟨🟥🟥🟨🟨🟥🟨🟨🟥🟥🟨🟥
+🟥🟨🟨🟥🟥🟨🟥🟨🟥🟥🟨🟨🟥
+🟥🟥🟨🟨🟥🟨🟥🟨🟥🟨🟨🟥🟥
+🟥🟥🟥🟨🟥🟥🟥🟥🟥🟨🟥🟥🟥
+🟥🟥🟨🟨🟥🟨🟨🟨🟥🟨🟨🟥🟥
+🟥🟨🟨🟥🟥🟨🟥🟨🟥🟥🟨🟨🟥
+🟥🟨🟥🟥🟥🟨🟥🟨🟥🟥🟥🟨🟥
+🟥🟨🟨🟥🟨🟨🟥🟨🟨🟥🟨🟨🟥
+🟥🟥🟨🟨🟨🟥🟥🟥🟨🟨🟨🟥🟥
+🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥`;
+
+export const BOARDS: Record<string, BoardDef> = {
+  serpentina: { id: 'serpentina', name: 'Serpentina', gridSize: 13, path: buildPath(SERPENTINA_RAW) },
+  laberinto: { id: 'laberinto', name: 'Laberinto', gridSize: 13, path: traceBoard(GRID_LABERINTO) },
+  espiral: { id: 'espiral', name: 'Espiral', gridSize: 13, path: traceBoard(GRID_ESPIRAL) },
+  rombo: { id: 'rombo', name: 'Rombo', gridSize: 13, path: traceBoard(GRID_ROMBO) },
+  diamante: { id: 'diamante', name: 'Diamante', gridSize: 13, path: traceBoard(GRID_DIAMANTE) },
+};
+
+export const BOARD_IDS = Object.keys(BOARDS);
+export const DEFAULT_BOARD_ID = 'serpentina';
+
+export function getBoard(id: string | undefined): BoardDef {
+  return (id ? BOARDS[id] : undefined) ?? BOARDS[DEFAULT_BOARD_ID];
+}
+
+export function getPath(board: BoardDef, startFrom: StartSide): PathCell[] {
+  return startFrom === 'red' ? board.path : [...board.path].reverse();
 }
 
 export function rollDice(): number {
