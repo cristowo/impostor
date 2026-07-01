@@ -227,18 +227,24 @@ export default function FingerPicker() {
             {drops.map((d, i) => (
               <div
                 key={i}
-                className="absolute rounded-full"
+                className="absolute top-0 rounded-full will-change-transform"
                 style={{
                   left: `${d.left}%`,
                   width: d.size,
                   height: d.size,
                   marginLeft: -d.size / 2,
-                  backgroundColor: dropColors[i % dropColors.length],
-                  filter: 'blur(8px)',
                   ['--o' as string]: d.o,
-                  animation: `drop-rise ${d.rise}s linear ${d.delay}s infinite, drop-sway ${d.sway}s ease-in-out ${d.delay}s infinite alternate`,
+                  animation: `drop-rise ${d.rise}s linear ${d.delay}s infinite`,
                 }}
-              />
+              >
+                <div
+                  className="w-full h-full rounded-full"
+                  style={{
+                    background: `radial-gradient(circle, ${dropColors[i % dropColors.length]} 0%, transparent 70%)`,
+                    animation: `drop-sway ${d.sway}s ease-in-out ${d.delay}s infinite alternate`,
+                  }}
+                />
+              </div>
             ))}
           </div>
         )}
@@ -263,49 +269,48 @@ export default function FingerPicker() {
           const isWinner = phase === 'result' && winner?.id === p.id;
           const size = isWinner ? 120 : 64;
           const dim = phase === 'result' && !isWinner;
+          const pos = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
           return (
             <div key={p.id}>
-              {/* Estela: halo difuso que sigue al dedo con retardo */}
+              {/* Estela: halo suave que sigue al dedo con leve retardo */}
               <div
-                className="absolute rounded-full pointer-events-none transition-all duration-500 ease-out"
+                className="absolute left-0 top-0 rounded-full pointer-events-none will-change-transform"
                 style={{
-                  left: p.x,
-                  top: p.y,
-                  width: size * 1.9,
-                  height: size * 1.9,
-                  marginLeft: -size * 0.95,
-                  marginTop: -size * 0.95,
-                  backgroundColor: p.color,
-                  filter: 'blur(14px)',
-                  opacity: dim ? 0.1 : 0.4,
+                  width: size * 2.2,
+                  height: size * 2.2,
+                  transform: pos,
+                  transition: 'transform 300ms ease-out, opacity 250ms',
+                  background: `radial-gradient(circle, ${p.color}cc 0%, ${p.color}00 70%)`,
+                  opacity: dim ? 0.15 : 0.6,
                 }}
               />
               {/* Onda expansiva mientras se cuenta */}
               {phase === 'counting' && (
                 <div
-                  className="absolute rounded-full border-2 pointer-events-none"
-                  style={{
-                    left: p.x,
-                    top: p.y,
-                    width: size,
-                    height: size,
-                    marginLeft: -size / 2,
-                    marginTop: -size / 2,
-                    borderColor: p.color,
-                    animation: 'finger-ripple 1.5s ease-out infinite',
-                  }}
-                />
+                  className="absolute left-0 top-0 pointer-events-none will-change-transform"
+                  style={{ transform: pos, transition: 'transform 80ms linear' }}
+                >
+                  <div
+                    className="rounded-full border-2"
+                    style={{
+                      width: size,
+                      height: size,
+                      marginLeft: -size / 2,
+                      marginTop: -size / 2,
+                      borderColor: p.color,
+                      animation: 'finger-ripple 1.5s ease-out infinite',
+                    }}
+                  />
+                </div>
               )}
               {/* Dedo */}
               <div
-                className={`absolute rounded-full border-4 border-white shadow-xl transition-all ${isWinner ? 'animate-pulse' : ''}`}
+                className={`absolute left-0 top-0 rounded-full border-4 border-white shadow-xl will-change-transform ${isWinner ? 'animate-pulse' : ''}`}
                 style={{
-                  left: p.x,
-                  top: p.y,
                   width: size,
                   height: size,
-                  marginLeft: -size / 2,
-                  marginTop: -size / 2,
+                  transform: pos,
+                  transition: 'transform 80ms linear, width 300ms ease, height 300ms ease, opacity 250ms',
                   backgroundColor: p.color,
                   opacity: dim ? 0.25 : 1,
                 }}
