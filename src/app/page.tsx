@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Sword, Palette, Drama, Dices, Shuffle, LayoutGrid, X, type LucideIcon } from 'lucide-react';
+import { Sword, Palette, Drama, Dices, Shuffle, LayoutGrid, X, Bomb, type LucideIcon } from 'lucide-react';
 
 interface Game {
   href: string;
@@ -20,6 +20,7 @@ const GAMES: Game[] = [
   { href: '/pinturillo', icon: Palette, title: 'Pinturillo', tag: 'Online', gradient: 'from-purple-600 to-purple-900', ring: 'ring-purple-400/30', glow: 'shadow-purple-500/20 hover:shadow-purple-500/40' },
   { href: '/mimica', icon: Drama, title: 'Mímica', tag: 'Equipos', gradient: 'from-orange-600 to-orange-900', ring: 'ring-orange-400/30', glow: 'shadow-orange-500/20 hover:shadow-orange-500/40', modal: true },
   { href: '/decision', icon: Dices, title: 'Decisión', tag: 'Rápido', gradient: 'from-indigo-600 to-indigo-900', ring: 'ring-indigo-400/30', glow: 'shadow-indigo-500/20 hover:shadow-indigo-500/40' },
+  { href: '/bomba', icon: Bomb, title: 'Bomba', tag: 'Local', gradient: 'from-red-600 to-red-900', ring: 'ring-red-400/30', glow: 'shadow-red-500/20 hover:shadow-red-500/40' },
 ];
 
 function TileContent({ game }: { game: Game }) {

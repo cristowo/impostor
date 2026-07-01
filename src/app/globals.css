@@ -97,3 +97,17 @@ body {
   0%   { transform: scale(1);   opacity: 0.55; }
   100% { transform: scale(2.6); opacity: 0; }
 }
+
+/* ---- Bomba ---- */
+@keyframes bomb-thump {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+@keyframes boom-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  50%  { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.anim-thump { animation: bomb-thump 0.22s ease-out; }
+.anim-boom  { animation: boom-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
