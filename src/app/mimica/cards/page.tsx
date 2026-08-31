@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCardDeck, type DrawnCard } from '@/lib/mimica/useCardDeck';
 import { BackButton } from '@/app/BackButton';
 import { Card } from './Card';
@@ -14,6 +14,9 @@ const ANIM_CLASS: Record<Anim, string> = {
   prev: 'anim-prev',
 };
 
+// Distancia en px a partir de la cual soltar la carta la descarta.
+const FLING_THRESHOLD = 90;
+
 export default function MimicaCards() {
   const deck = useCardDeck();
   const [anim, setAnim] = useState<Anim>('draw');
@@ -21,6 +24,10 @@ export default function MimicaCards() {
   const [ghost, setGhost] = useState<DrawnCard | null>(null);
   // Cambia en cada robo para re-disparar el rebote del mazo.
   const [drawCount, setDrawCount] = useState(0);
+  // Arrastre con el dedo: offset mientras se sostiene, destino al soltar.
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [flying, setFlying] = useState<{ x: number; y: number } | null>(null);
+  const startPos = useRef({ x: 0, y: 0 });
 
   function handleDraw() {
     if (deck.current) setGhost(deck.current);
@@ -38,6 +45,40 @@ export default function MimicaCards() {
     setAnim('next');
     deck.next();
   }
+
+  // Descarte por arrastre: la carta vuela hacia donde se la tiró y recién
+  // cuando terminó de salir se roba la siguiente (nunca se ve la de abajo).
+  function onPointerDown(e: React.PointerEvent) {
+    if (flying) return;
+    startPos.current = { x: e.clientX, y: e.clientY };
+    setDrag({ x: 0, y: 0 });
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    if (!drag) return;
+    setDrag({ x: e.clientX - startPos.current.x, y: e.clientY - startPos.current.y });
+  }
+  function onPointerUp() {
+    if (!drag) return;
+    const dist = Math.hypot(drag.x, drag.y);
+    // Bajo el umbral vuelve solo a su lugar; sobre el umbral se descarta.
+    if (dist > FLING_THRESHOLD) {
+      const k = 1400 / dist;
+      setFlying({ x: drag.x * k, y: drag.y * k });
+    }
+    setDrag(null);
+  }
+  function onCardTransitionEnd(e: React.TransitionEvent) {
+    // transform y opacity terminan juntas: solo una debe robar la siguiente.
+    if (!flying || e.propertyName !== 'transform') return;
+    setFlying(null);
+    setGhost(null);
+    setAnim('draw');
+    setDrawCount((c) => c + 1);
+    deck.draw();
+  }
+
+  const offset = flying ?? drag;
 
   const { current } = deck;
 
@@ -68,16 +109,36 @@ export default function MimicaCards() {
 
         {current && (
           <div key={`card-${current.id}`} className={`absolute inset-0 z-10 ${ANIM_CLASS[anim]}`}>
-            <div className="relative h-full w-full anim-float">
-              <Card words={current.words} difficulty={current.difficulty} />
+            <div
+              className="h-full w-full cursor-grab active:cursor-grabbing touch-none"
+              style={{
+                transform: offset
+                  ? `translate(${offset.x}px, ${offset.y}px) rotate(${offset.x / 25}deg)`
+                  : undefined,
+                opacity: flying ? 0 : 1,
+                transition: drag ? 'none' : 'transform 0.4s ease-out, opacity 0.4s ease-out',
+              }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onTransitionEnd={onCardTransitionEnd}
+            >
+              <div className="relative h-full w-full anim-float">
+                <Card words={current.words} difficulty={current.difficulty} />
+              </div>
             </div>
           </div>
         )}
 
         {!current && (
-          <div className="absolute inset-0 z-10 flex items-end justify-center pb-6 pointer-events-none">
-            <p className="text-gray-600 text-sm">Toca «Nueva» para robar</p>
-          </div>
+          <button
+            type="button"
+            onClick={handleDraw}
+            className="absolute inset-0 z-10 flex items-end justify-center pb-6"
+          >
+            <p className="text-gray-600 text-sm">Toca el mazo para robar</p>
+          </button>
         )}
       </div>
 
