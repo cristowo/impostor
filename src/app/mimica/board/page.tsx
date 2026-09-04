@@ -15,6 +15,7 @@ import {
   computeMoveSteps,
 } from '@/lib/mimica/game';
 import { BoardGrid } from './BoardGrid';
+import { TornFilters } from '../TornFilters';
 
 const STEP_DELAY = 160;
 const HISTORY_LIMIT = 20;
@@ -295,6 +296,7 @@ export default function MimicaBoard() {
 
   return (
     <div className={`min-h-screen ${t.page} ${t.text} flex flex-col`}>
+      <TornFilters />
       {/* Header */}
       <div className={`flex items-center gap-3 p-4 border-b ${t.border} flex-wrap`}>
         <Drama className="text-orange-400" size={24} />
@@ -363,6 +365,7 @@ export default function MimicaBoard() {
             previewTarget={previewTarget}
             previewSet={previewSet}
             emptyCellClass={t.emptyCell}
+            surfaceClass={t.boardSurface}
           />
         </div>
 
@@ -389,7 +392,7 @@ export default function MimicaBoard() {
               type="button"
               onClick={handleRoll}
               disabled={rolling || !!ghost}
-              className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 transition-colors text-lg"
+              className="mbtn w-full bg-[#e15a2b] hover:bg-[#f06b3a] disabled:opacity-50 text-white py-4 rounded-xl flex items-center justify-center gap-3 text-lg"
             >
               <Dices size={24} />
               {rolling ? 'Tirando...' : 'Tirar dado'}
@@ -407,7 +410,7 @@ export default function MimicaBoard() {
                 <button
                   type="button"
                   onClick={startTimer}
-                  className="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl transition-colors"
+                  className="mbtn w-full bg-[#e15a2b] hover:bg-[#f06b3a] text-white py-3.5 rounded-xl"
                 >
                   ¡Empezar!
                 </button>
@@ -444,7 +447,7 @@ export default function MimicaBoard() {
                       type="button"
                       onClick={() => resolveRound(true)}
                       disabled={!canAct}
-                      className="bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
+                      className="mbtn bg-[#3e9c42] hover:bg-[#49b34e] disabled:opacity-50 text-white py-3.5 rounded-xl flex items-center justify-center gap-2"
                     >
                       <CheckCircle2 size={20} /> Adivinaron
                     </button>
@@ -452,7 +455,7 @@ export default function MimicaBoard() {
                       type="button"
                       onClick={() => resolveRound(false)}
                       disabled={!canAct}
-                      className="bg-red-800 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
+                      className="mbtn bg-[#a3231b] hover:bg-[#c1272d] disabled:opacity-50 text-white py-3.5 rounded-xl flex items-center justify-center gap-2"
                     >
                       <XCircle size={20} /> No
                     </button>

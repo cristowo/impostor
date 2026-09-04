@@ -6,6 +6,7 @@ import { BackButton } from '@/app/BackButton';
 import { Card } from './Card';
 import { Deck } from './Deck';
 import { CardControls } from './CardControls';
+import { TornFilters } from '../TornFilters';
 
 type Anim = 'draw' | 'next' | 'prev';
 const ANIM_CLASS: Record<Anim, string> = {
@@ -84,6 +85,7 @@ export default function MimicaCards() {
 
   return (
     <div className="relative min-h-screen text-white flex flex-col items-center justify-center gap-6 p-5 bg-[radial-gradient(circle_at_50%_35%,#1f2430_0%,#0a0a0a_72%)]">
+      <TornFilters />
       <BackButton />
       {/* Encabezado compacto */}
       <div className="text-center">
@@ -95,7 +97,7 @@ export default function MimicaCards() {
 
       {/* Mesa: mazo + carta actual + dificultad */}
       <div className="relative w-full max-w-[320px] aspect-[5/7] [perspective:1200px]">
-        <Deck key={`deck-${drawCount}`} />
+        <Deck drawCount={drawCount} />
 
         {ghost && (
           <div

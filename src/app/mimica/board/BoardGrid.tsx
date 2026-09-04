@@ -12,6 +12,7 @@ interface BoardGridProps {
   previewTarget: number | null;
   previewSet: Set<number>;
   emptyCellClass: string;
+  surfaceClass: string;
 }
 
 function pieceSizeClass(count: number) {
@@ -37,6 +38,7 @@ export function BoardGrid({
   previewTarget,
   previewSet,
   emptyCellClass,
+  surfaceClass,
 }: BoardGridProps) {
   const cellMap = new Map<string, { category: string; squareIndex: number }>();
   path.forEach((cell, i) => {
@@ -45,15 +47,18 @@ export function BoardGrid({
 
   return (
     <div
-      className="grid gap-0.5 lg:gap-1 mx-auto w-full max-w-[520px] lg:max-w-[820px] max-lg:landscape:max-w-[calc(100dvh-6rem)]"
-      style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+      className={`mboard ${surfaceClass} p-2.5 lg:p-3 mx-auto w-full max-w-[520px] lg:max-w-[820px] max-lg:landscape:max-w-[calc(100dvh-6rem)]`}
     >
+      <div
+        className="grid gap-1 lg:gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
+      >
       {Array.from({ length: gridSize }, (_, row) =>
         Array.from({ length: gridSize }, (_, col) => {
           const key = `${row}-${col}`;
           const cell = cellMap.get(key);
           if (!cell) {
-            return <div key={key} className={`${emptyCellClass} rounded-sm aspect-square`} />;
+            return <div key={key} className={`${emptyCellClass} rounded-md aspect-square`} />;
           }
           const style = CATEGORY_STYLES[cell.category as keyof typeof CATEGORY_STYLES];
           const teamsHere = teams.filter(
@@ -71,17 +76,19 @@ export function BoardGrid({
           return (
             <div
               key={key}
-              className={`relative ${style.bg} rounded-sm aspect-square flex items-center justify-center border transition-all duration-300 ${
+              className={`relative rounded-md aspect-square flex items-center justify-center transition-all duration-300 ${
                 isPreviewTarget
-                  ? 'border-white ring-2 ring-white scale-110 z-10'
+                  ? 'ring-2 ring-white scale-110 z-10'
                   : isPreviewStart
-                    ? 'border-white ring-2 ring-cyan-300 z-10'
+                    ? 'ring-2 ring-cyan-300 z-10'
                     : isEndpoint
-                      ? 'border-white/60'
-                      : 'border-black/20'
+                      ? 'ring-1 ring-white/70'
+                      : ''
               } ${isDimmed ? 'brightness-[0.35] saturate-50' : ''}`}
               title={`Casilla ${cell.squareIndex}`}
             >
+              {/* Capa de color rasgada; el contenido va encima y queda nítido. */}
+              <div className={`mcell-torn absolute inset-0 rounded-md ${style.bg}`} />
               {isPreviewRoute && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-2 h-2 rounded-full bg-white/80" />
@@ -113,8 +120,9 @@ export function BoardGrid({
               )}
             </div>
           );
-        })
-      )}
+          })
+        )}
+      </div>
     </div>
   );
 }

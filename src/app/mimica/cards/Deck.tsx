@@ -1,24 +1,36 @@
 import { CardBack } from './Card';
 
-// Cartas repartidas alrededor del centro para que el mazo asome por todos los bordes.
-const STACK = [
-  { x: -7, y: -9, r: -3 },
-  { x: 8, y: -6, r: 2.5 },
-  { x: -5, y: 7, r: -2 },
-  { x: 6, y: 9, r: 3 },
-  { x: 0, y: -4, r: -1 },
-  { x: 3, y: 5, r: 1.5 },
+// Posiciones del mazo, de la carta del fondo hacia la de arriba. La última es
+// la de salida: ahí va a parar la carta que se acaba de robar, fuera de la pila.
+const SLOTS = [
+  { x: -9, y: 11, r: -3.6, o: 1 },
+  { x: 9, y: 8, r: 2.9, o: 1 },
+  { x: -6, y: 5, r: -2.2, o: 1 },
+  { x: 6, y: 3, r: 2, o: 1 },
+  { x: -3, y: 1, r: -1, o: 1 },
+  { x: 0, y: 0, r: 0.7, o: 1 },
+  { x: 26, y: -30, r: 13, o: 0 },
 ];
+const TOP = SLOTS.length - 1;
 
-/** Mazo físico: siempre visible detrás de la carta, asomando por los bordes. */
-export function Deck() {
+/**
+ * Mazo físico. Cada robo corre todas las cartas un lugar hacia arriba: la de
+ * arriba sale de la pila y entra una nueva por el fondo. El truco es la `key`:
+ * al derivarse de `drawCount` cada carta conserva su identidad mientras cambia
+ * de posición, así el navegador puede interpolar el movimiento.
+ */
+export function Deck({ drawCount }: { drawCount: number }) {
   return (
-    <div className="absolute inset-0 anim-deck-bounce">
-      {STACK.map((c, i) => (
+    <div className="absolute inset-0">
+      {SLOTS.map((slot, i) => (
         <div
-          key={i}
-          className="absolute inset-0"
-          style={{ transform: `translate(${c.x}px, ${c.y}px) rotate(${c.r}deg)`, zIndex: i }}
+          key={drawCount + (TOP - i)}
+          className="absolute inset-0 transition-all duration-500 ease-out"
+          style={{
+            transform: `translate(${slot.x}px, ${slot.y}px) rotate(${slot.r}deg)`,
+            opacity: slot.o,
+            zIndex: i,
+          }}
         >
           <CardBack />
         </div>

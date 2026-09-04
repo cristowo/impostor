@@ -55,6 +55,8 @@ export interface BoardThemeStyle {
   textMuted: string;
   border: string;
   emptyCell: string;
+  /** Superficie de la mesa que enmarca la cuadrícula. */
+  boardSurface: string;
   legend: string;
   track: string;
   btnGhost: string;
@@ -68,6 +70,7 @@ export const BOARD_THEMES: Record<BoardTheme, BoardThemeStyle> = {
     textMuted: 'text-gray-400',
     border: 'border-gray-800',
     emptyCell: 'bg-gray-900',
+    boardSurface: 'bg-[#0f1520]',
     legend: 'bg-gray-900/60',
     track: 'bg-gray-800',
     btnGhost: 'bg-gray-800 hover:bg-gray-700 border-gray-700 text-gray-200',
@@ -79,6 +82,7 @@ export const BOARD_THEMES: Record<BoardTheme, BoardThemeStyle> = {
     textMuted: 'text-gray-500',
     border: 'border-gray-300',
     emptyCell: 'bg-gray-200',
+    boardSurface: 'bg-[#e7e0d0]',
     legend: 'bg-white',
     track: 'bg-gray-200',
     btnGhost: 'bg-white hover:bg-gray-100 border-gray-300 text-gray-700',
@@ -91,6 +95,7 @@ export const BOARD_THEMES: Record<BoardTheme, BoardThemeStyle> = {
     textMuted: 'text-orange-200/80',
     border: 'border-orange-800/60',
     emptyCell: 'bg-orange-950/50',
+    boardSurface: 'bg-orange-950/60',
     legend: 'bg-orange-950/40',
     track: 'bg-orange-950/50',
     btnGhost: 'bg-orange-950/40 hover:bg-orange-950/60 border-orange-700/60 text-orange-50',
